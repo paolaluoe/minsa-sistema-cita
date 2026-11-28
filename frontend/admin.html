@@ -199,7 +199,7 @@
                     <!-- Gráfico de Citas por Mes -->
                     <div class="col-lg-8">
                         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-                            <h5 class="fw-bold text-dark mb-3">Evolución de Citas Médicas</h5>
+                            <h5 class="fw-bold text-dark mb-3">Atenciones por Hospital</h5>
                             <div style="height: 300px;">
                                 <canvas id="graficoCitas"></canvas>
                             </div>
@@ -212,6 +212,117 @@
                             <h5 class="fw-bold text-dark mb-3">Atenciones por Especialidad</h5>
                             <div style="height: 300px; display: flex; justify-content: center; align-items: center;">
                                 <canvas id="graficoEspecialidades"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preferencias Horarias de Pacientes (Mañana / Tarde / Noche) -->
+                <div class="row g-4 mt-2">
+                    <div class="col-lg-7">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-1">
+                                        <i class="fa-regular fa-clock text-primary me-2"></i>Preferencias Horarias de
+                                        Pacientes
+                                    </h5>
+                                    <small class="text-muted">Mañana (07:00–12:00) · Tarde (12:00–18:00) · Noche
+                                        (18:00–21:00)</small>
+                                </div>
+                                <span id="badgeRangoMasSolicitado" class="badge rounded-pill px-3 py-2 fw-semibold"
+                                    style="background-color: #0b3954; color: #ffffff; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-award text-warning me-1"></i>Turno más solicitado: -
+                                </span>
+                            </div>
+
+                            <!-- 3 Mini-Tarjetas por Turno -->
+                            <div class="row g-3 mb-4" id="cardsPreferenciasTurnos">
+                                <div class="col-4">
+                                    <div class="border rounded-3 p-3 text-center h-100"
+                                        style="background-color: #f8fafc;">
+                                        <div class="fw-semibold small text-dark mb-1">
+                                            <i class="fa-solid fa-sun text-warning me-1"></i>Mañana
+                                        </div>
+                                        <div id="prefTotalManana" class="fs-4 fw-bold" style="color: #0d6efd;">0</div>
+                                        <small id="prefSubManana" class="text-muted d-block"
+                                            style="font-size: 0.75rem;">0 conf. · 0 sin cupo</small>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="border rounded-3 p-3 text-center h-100"
+                                        style="background-color: #f8fafc;">
+                                        <div class="fw-semibold small text-dark mb-1">
+                                            <i class="fa-solid fa-cloud-sun text-info me-1"></i>Tarde
+                                        </div>
+                                        <div id="prefTotalTarde" class="fs-4 fw-bold" style="color: #0d6efd;">0</div>
+                                        <small id="prefSubTarde" class="text-muted d-block"
+                                            style="font-size: 0.75rem;">0 conf. · 0 sin cupo</small>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="border rounded-3 p-3 text-center h-100"
+                                        style="background-color: #f8fafc;">
+                                        <div class="fw-semibold small text-dark mb-1">
+                                            <i class="fa-solid fa-moon text-primary me-1"></i>Noche
+                                        </div>
+                                        <div id="prefTotalNoche" class="fs-4 fw-bold" style="color: #0d6efd;">0</div>
+                                        <small id="prefSubNoche" class="text-muted d-block"
+                                            style="font-size: 0.75rem;">0 conf. · 0 sin cupo</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="height: 230px;">
+                                <canvas id="graficoPreferenciasHorarias"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                            <div class="mb-3">
+                                <h5 class="fw-bold text-dark mb-0">Detalle por Paciente y Turno</h5>
+                                <small class="text-muted">Historial de elección horaria</small>
+                            </div>
+
+                            <!-- Filtros por Turno -->
+                            <div class="d-flex flex-wrap gap-2 mb-3" id="filtrosTurnoPaciente">
+                                <button type="button"
+                                    class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold active"
+                                    data-turno="TODOS"
+                                    onclick="filtrarDetallePacienteTurno('TODOS', this)">Todos</button>
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                    data-turno="Mañana"
+                                    onclick="filtrarDetallePacienteTurno('Mañana', this)">Mañana</button>
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                    data-turno="Tarde"
+                                    onclick="filtrarDetallePacienteTurno('Tarde', this)">Tarde</button>
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold"
+                                    data-turno="Noche"
+                                    onclick="filtrarDetallePacienteTurno('Noche', this)">Noche</button>
+                            </div>
+
+                            <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr style="font-size: 0.75rem;">
+                                            <th scope="col">PACIENTE</th>
+                                            <th scope="col">TURNO</th>
+                                            <th scope="col" class="text-center">SOLICITUDES</th>
+                                            <th scope="col" class="text-center">CONFIRMADAS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaPreferenciasPacienteBody">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-4">Cargando preferencias...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -639,932 +750,8 @@
 
     <!-- Scripts de Bootstrap y Lógica -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-
-        // Si estás en tu PC usa localhost, si estás en internet usa la URL de Render
-        const API_URL = window.location.hostname === 'localhost'
-            ? 'http://localhost:3000'
-            : 'https://minsa-sistema-cita.onrender.com';
-        // Verificación de seguridad de sesión del admin
-        if (localStorage.getItem('adminLogueado') !== 'true') {
-            window.location.href = 'index.html';
-        }
-
-        let hospitalesAdmin = [];
-
-        function mostrarSeccion(seccionId, elementoMenu) {
-            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
-            document.querySelectorAll('.sidebar .nav-link').forEach(link => link.classList.remove('active'));
-
-            document.getElementById('seccion-' + seccionId).classList.add('active');
-            elementoMenu.classList.add('active');
-
-            if (seccionId === 'agendas') {
-                actualizarFiltrosAgendas();
-            } else if (seccionId === 'usuarios') {
-                // 👉 Forzar el foco directamente al primer input del formulario al cambiar a esta sección
-                const primerInput = document.getElementById('adminRegNombres');
-                if (primerInput) {
-                    primerInput.focus();
-                }
-            }
-        }
-
-        // 2. Cargar Hospitales al iniciar la página
-        async function cargarDatosIniciales() {
-            try {
-                const res = await fetch(`${API_URL}/api/establecimientos`);
-                hospitalesAdmin = await res.json();
-
-                const selectHospEspecialidades = document.getElementById('selectHospitalAdmin');
-                const selectHospAgendas = document.getElementById('filtroHospitalAgendas');
-
-                selectHospEspecialidades.innerHTML = '';
-                selectHospAgendas.innerHTML = '';
-
-                hospitalesAdmin.forEach(h => {
-                    const opt1 = document.createElement('option');
-                    opt1.value = h.id;
-                    opt1.textContent = h.nombre;
-                    selectHospEspecialidades.appendChild(opt1);
-
-                    const opt2 = document.createElement('option');
-                    opt2.value = h.id;
-                    opt2.textContent = h.nombre;
-                    selectHospAgendas.appendChild(opt2);
-                });
-
-                if (hospitalesAdmin.length > 0) {
-                    cargarEspecialidadesAdmin();
-                    actualizarFiltrosAgendas();
-                }
-
-                // ==========================================
-                // 🚀 AGREGA ESTA LÍNEA AQUÍ PARA CARGAR LAS CITAS
-                // ==========================================
-                cargarGraficoEspecialidades();
-                cargarCitasRecientes();
-
-            } catch (err) {
-                console.error("Error al cargar hospitales:", err);
-            }
-        }
-
-        // 3. Cargar Especialidades según el hospital seleccionado
-        async function cargarEspecialidadesAdmin() {
-            const hospId = document.getElementById('selectHospitalAdmin').value;
-            if (!hospId) return;
-
-            try {
-                // 👉 Usamos la ruta de administración para que devuelva TODAS (Habilitadas y Deshabilitadas)
-                const res = await fetch(`${API_URL}/api/admin/establecimientos/${hospId}/especialidades`);
-                const especialidades = await res.json();
-                const tbody = document.getElementById('tablaEspecialidades');
-                tbody.innerHTML = '';
-
-                if (especialidades.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No hay especialidades registradas.</td></tr>';
-                    return;
-                }
-
-                const espUnicas = [];
-                const idsVistos = new Set();
-                especialidades.forEach(esp => {
-                    if (!idsVistos.has(esp.id)) {
-                        idsVistos.add(esp.id);
-                        espUnicas.push(esp);
-                    }
-                });
-
-                espUnicas.forEach(esp => {
-                    const tr = document.createElement('tr');
-
-                    // Verificamos el estado real que viene de la base de datos ('Habilitado' o 'Deshabilitado')
-                    const esActivo = esp.estado === 'Habilitado' || !esp.estado;
-                    const badgeClass = esActivo ? 'bg-success' : 'bg-danger';
-                    const badgeText = esActivo ? 'Habilitado' : 'Deshabilitado';
-                    const btnClass = esActivo ? 'btn-outline-danger' : 'btn-outline-success';
-                    const btnText = esActivo ? 'Deshabilitar' : 'Habilitar';
-
-                    tr.innerHTML = `
-                <td>
-                    <span class="fs-5 me-2">${esp.icono || '🩺'}</span> 
-                    <span class="fw-bold">${esp.nombre}</span>
-                </td>
-                <td class="text-muted small">${esp.descripcion || 'Servicio médico'}</td>
-                <td class="text-center">
-                    <span class="badge ${badgeClass} px-3 py-2 estado-badge">${badgeText}</span>
-                </td>
-                <td class="text-end">
-                    <button class="btn btn-sm ${btnClass} fw-bold px-3 btn-accion" onclick="alternarEstado(this, ${esp.id})">
-                        ${btnText}
-                    </button>
-                </td>
-            `;
-                    tbody.appendChild(tr);
-                });
-            } catch (err) {
-                console.error("Error al cargar especialidades:", err);
-            }
-        }
-
-        // Actualizar select de especialidades en la pestaña Agendas según el hospital elegido
-        async function actualizarFiltrosAgendas() {
-            const hospId = document.getElementById('filtroHospitalAgendas').value;
-            const selectEsp = document.getElementById('filtroEspecialidadAgendas');
-            selectEsp.innerHTML = '<option value="">Todas las especialidades</option>';
-
-            if (!hospId) return;
-
-            try {
-                const res = await fetch(`${API_URL}/api/establecimientos/${hospId}/especialidades`);
-                const especialidades = await res.json();
-
-                const espUnicas = [];
-                const idsVistos = new Set();
-                especialidades.forEach(esp => {
-                    if (!idsVistos.has(esp.id)) {
-                        idsVistos.add(esp.id);
-                        espUnicas.push(esp);
-                    }
-                });
-
-                espUnicas.forEach(esp => {
-                    const opt = document.createElement('option');
-                    opt.value = esp.id; // ID real de la especialidad
-                    opt.textContent = esp.nombre;
-                    selectEsp.appendChild(opt);
-                });
-
-                cargarMedicosAgendas(hospId);
-            } catch (err) {
-                console.error("Error al filtrar agendas:", err);
-            }
-        }
-
-        function filtrarAgendasPorEspecialidad() {
-            const hospId = document.getElementById('filtroHospitalAgendas').value;
-            const espId = document.getElementById('filtroEspecialidadAgendas').value;
-            cargarMedicosAgendas(hospId, espId);
-        }
-
-        async function cargarMedicosAgendas(hospId, espId = '') {
-            const tbody = document.getElementById('tablaAgendas');
-            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Cargando agendas médicas...</td></tr>';
-
-            try {
-                let data = [];
-
-                // Si hay una especialidad seleccionada (espId tiene valor), consultamos estrictamente esa.
-                // Si está en blanco ("Todas las especialidades"), recorremos las especialidades del hospital.
-                const resEsp = await fetch(`${API_URL}/api/establecimientos/${hospId}/especialidades`);
-                const especialidades = await resEsp.json();
-
-                const idsAConsultar = espId ? [espId] : [...new Set(especialidades.map(e => e.id))];
-
-                for (let id of idsAConsultar) {
-                    try {
-                        const resMed = await fetch(`${API_URL}/api/establecimientos/${hospId}/especialidades/${id}/medicos-horarios`);
-                        const medicosData = await resMed.json();
-                        if (Array.isArray(medicosData)) {
-                            const espObj = especialidades.find(e => e.id == id);
-                            medicosData.forEach(m => {
-                                m.especialidad_id = id;
-                                m.especialidad_name = espObj ? espObj.nombre : "Especialidad General";
-                            });
-                            data = data.concat(medicosData);
-                        }
-                    } catch (e) { }
-                }
-
-                tbody.innerHTML = '';
-
-                if (!data || data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No hay médicos o turnos programados para esta selección.</td></tr>';
-                    return;
-                }
-
-                const medicosAgrupados = {};
-                data.forEach(item => {
-                    const nombreMedico = item.medico_nombre || item.nombre_medico || "Dr(a). Asignado";
-                    const nombreEsp = item.especialidad_name;
-                    const espIdReal = item.especialidad_id;
-                    const medicoIdReal = item.medico_id || item.id; // 👉 Capturamos el ID real del médico
-                    const cmpText = item.cmp ? `CMP: ${item.cmp}` : 'Personal autorizado MINSA';
-
-                    const key = `${nombreMedico}-${espIdReal}`;
-                    if (!medicosAgrupados[key]) {
-                        medicosAgrupados[key] = {
-                            nombre: nombreMedico,
-                            especialidad: nombreEsp,
-                            espId: espIdReal,
-                            medicoId: medicoIdReal, // 👉 Almacenamos el ID del médico
-                            cmp: cmpText,
-                            totalTurnos: 0
-                        };
-                    }
-                    medicosAgrupados[key].totalTurnos++;
-                });
-
-                Object.values(medicosAgrupados).forEach(medico => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>
-                            <div class="fw-bold text-dark"><i class="fa-solid fa-user-doctor text-primary me-2"></i>${medico.nombre}</div>
-                            <div class="small text-muted">${medico.cmp}</div>
-                        </td>
-                        <td><span class="badge bg-light text-dark border">${medico.especialidad}</span></td>
-                        <td class="text-center">
-                            <span class="badge bg-primary rounded-pill px-3 py-2">${medico.totalTurnos} horarios activos</span>
-                        </td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-outline-primary me-1 btn-gestionar" 
-                                    data-nombre="${medico.nombre}" 
-                                    data-hosp="${hospId}" 
-                                    data-medicoid="${medico.medicoId}" 
-                                    title="Gestionar Horarios">
-                                <i class="fa-regular fa-calendar-days"></i> Gestionar
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-
-                document.querySelectorAll('.btn-gestionar').forEach(btn => {
-                    btn.addEventListener('click', function () {
-                        const nombre = this.getAttribute('data-nombre');
-                        const hospital = this.getAttribute('data-hosp');
-                        const medicoIdR = this.getAttribute('data-medicoid'); // 👉 Obtenemos el ID del médico
-                        abrirGestionHorarios(nombre, hospital, medicoIdR);     // 👉 Pasamos el ID correcto
-                    });
-                });
-
-            } catch (err) {
-                console.error("Error cargando tabla de agendas:", err);
-                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4">Error al sincronizar con la base de datos.</td></tr>';
-            }
-        }
-
-        async function abrirGestionHorarios(nombreMedico, hospId, medicoId) {
-            document.getElementById('lblNombreMedicoModal').textContent = nombreMedico;
-            const tbodyModal = document.getElementById('tablaHorariosModal');
-            tbodyModal.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Cargando turnos...</td></tr>';
-
-            const modalEl = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalGestionHorarios'));
-            modalEl.show();
-
-            try {
-                // 👉 Esta es la ruta correcta que está en tu index.js
-                const res = await fetch(`${API_URL}/api/medicos/${medicoId}/horarios`);
-                const turnosMedico = await res.json();
-
-                tbodyModal.innerHTML = '';
-                if (!turnosMedico || turnosMedico.length === 0) {
-                    tbodyModal.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No hay horarios registrados para este médico.</td></tr>';
-                    return;
-                }
-
-                turnosMedico.forEach(t => {
-                    const tr = document.createElement('tr');
-
-                    let estadoBadge = '';
-                    if (t.disponible == 1 || t.disponible === true) {
-                        estadoBadge = '<span class="badge bg-success">Disponible</span>';
-                    } else {
-                        if (t.estado_cita === 'NO_ASISTIO') {
-                            estadoBadge = '<span class="badge bg-danger">No Asistió</span>';
-                        } else if (t.estado_cita === 'ATENDIDA') {
-                            estadoBadge = '<span class="badge bg-primary">Atendido</span>';
-                        } else {
-                            estadoBadge = '<span class="badge bg-warning text-dark">Reservado</span>';
-                        }
-                    }
-
-                    tr.innerHTML = `
-                <td class="fw-semibold">${t.fecha.split('T')[0]}</td>
-                <td>${t.hora_inicio}</td>
-                <td>${t.hora_fin}</td>
-                <td class="text-center">${estadoBadge}</td>
-                <td class="text-end">
-                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarTurno(${t.id || t.horario_id}, this)" title="Eliminar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </td>
-            `;
-                    tbodyModal.appendChild(tr);
-                });
-
-            } catch (err) {
-                console.error("Error al abrir gestión de horarios:", err);
-                tbodyModal.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Error al conectar con la base de datos.</td></tr>';
-            }
-        }
-        // Dentro de tu función que maneja el botón de eliminar en admin.html:
-        // Variable global temporal para guardar el ID y el botón que se van a eliminar
-        let turnoAEliminar = null;
-        let elementoBtnAEliminar = null;
-
-        function eliminarTurno(id, btnElement) {
-            turnoAEliminar = id;
-            elementoBtnAEliminar = btnElement;
-
-            // Personalizamos el texto de tu modal de confirmación si lo deseas
-            document.getElementById('mensajeConfirmacionTexto').textContent = "¿Está seguro de desactivar este turno?";
-
-            // Mostramos tu modal personalizado de Bootstrap
-            const modalConfirm = new bootstrap.Modal(document.getElementById('modalConfirmacion'));
-            modalConfirm.show();
-        }
-
-        // Y conectamos el botón de confirmación de tu modal (asegúrate de llamarlo una sola vez al cargar la página o dentro de tus scripts iniciales)
-        document.addEventListener('DOMContentLoaded', () => {
-            const btnConfirmar = document.getElementById('btnConfirmarAccion');
-            if (btnConfirmar) {
-                btnConfirmar.onclick = async function () {
-                    // Ocultamos el modal de confirmación
-                    const modalEl = bootstrap.Modal.getInstance(document.getElementById('modalConfirmacion'));
-                    if (modalEl) modalEl.hide();
-
-                    if (!turnoAEliminar) return;
-
-                    try {
-                        const res = await fetch(`${API_URL}/api/horarios/${turnoAEliminar}`, {
-                            method: 'DELETE'
-                        });
-                        const data = await res.json();
-
-                        if (data.success) {
-                            mostrarToast("¡Turno desactivado correctamente!", "success");
-
-                            if (elementoBtnAEliminar) {
-                                const tr = elementoBtnAEliminar.closest('tr');
-                                tr.remove();
-                            }
-
-                            const hActual = document.getElementById('filtroHospitalAgendas').value;
-                            const espActual = document.getElementById('filtroEspecialidadAgendas').value;
-                            if (hActual) cargarMedicosAgendas(hActual, espActual);
-                        } else {
-                            mostrarToast(data.error || "No se pudo eliminar el turno.", "danger");
-                        }
-                    } catch (err) {
-                        console.error("Error al eliminar el turno:", err);
-                        mostrarToast("Error al conectar con el servidor.", "danger");
-                    }
-                };
-            }
-        });
-        function mostrarConfirmacionPersonalizada(mensaje, callbackAccion) {
-            // Si aún no tienes el HTML del modal en admin.html, asegúrate de agregarlo también al final del body
-            const textoEl = document.getElementById('mensajeConfirmacionTexto');
-            if (textoEl) textoEl.innerText = mensaje;
-
-            const modalEl = document.getElementById('modalConfirmacion');
-            if (!modalEl) {
-                // Fallback por si acaso el modal HTML no está en admin.html
-                if (confirm(mensaje)) {
-                    callbackAccion();
-                }
-                return;
-            }
-
-            modalEl.style.display = 'block';
-            modalEl.classList.add('show');
-            modalEl.style.backgroundColor = 'rgba(0,0,0,0.5)';
-
-            const btnConfirmar = document.getElementById('btnConfirmarAccion');
-            if (btnConfirmar) {
-                const nuevoBtn = btnConfirmar.cloneNode(true);
-                btnConfirmar.parentNode.replaceChild(nuevoBtn, btnConfirmar);
-
-                document.getElementById('btnConfirmarAccion').onclick = async () => {
-                    modalEl.style.display = 'none';
-                    modalEl.classList.remove('show');
-
-                    if (typeof callbackAccion === 'function') {
-                        await callbackAccion();
-                    }
-                };
-            }
-        }
-
-        document.getElementById('filtroHospitalAgendas').addEventListener('change', function () {
-            actualizarFiltrosAgendas();
-        });
-
-        async function alternarEstado(btn, especialidadId) {
-            const fila = btn.closest('tr');
-            const badge = fila.querySelector('.estado-badge');
-            const hospitalId = document.getElementById('selectHospitalAdmin').value;
-
-            const esActivoActual = badge.classList.contains('bg-success');
-            const nuevoEstadoTexto = esActivoActual ? 'Deshabilitado' : 'Habilitado';
-
-            try {
-                const res = await fetch(`${API_URL}/api/establecimientos/${hospitalId}/especialidades/${especialidadId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ estado: nuevoEstadoTexto })
-                });
-                const data = await res.json();
-
-                // Verificamos si la respuesta fue exitosa sin importar si viene como true o si el servidor respondió bien
-                if (res.ok) {
-                    if (nuevoEstadoTexto === 'Habilitado') {
-                        badge.className = 'badge bg-success px-3 py-2 estado-badge';
-                        badge.textContent = 'Habilitado';
-                        btn.className = 'btn btn-sm btn-outline-danger fw-bold px-3 btn-accion';
-                        btn.textContent = 'Deshabilitar';
-                        mostrarToast("¡Especialidad habilitada con éxito!", "success");
-                    } else {
-                        badge.className = 'badge bg-danger px-3 py-2 estado-badge';
-                        badge.textContent = 'Deshabilitado';
-                        btn.className = 'btn btn-sm btn-outline-success fw-bold px-3 btn-accion';
-                        btn.textContent = 'Habilitar';
-                        mostrarToast("¡Especialidad deshabilitada con éxito!", "success");
-                    }
-                } else {
-                    mostrarToast(data.error || "No se pudo actualizar el estado.", "danger");
-                }
-            } catch (err) {
-                console.error("Error al conectar:", err);
-                mostrarToast("Error al conectar con el servidor.", "danger");
-            }
-        }
-
-        // Abrir el modal de registro y poblar los hospitales
-        function abrirModalNuevoMedico() {
-            const selectHosp = document.getElementById('medHosp');
-            selectHosp.innerHTML = '<option value="">Seleccione un hospital...</option>';
-            hospitalesAdmin.forEach(h => {
-                selectHosp.innerHTML += `<option value="${h.id}">${h.nombre}</option>`;
-            });
-            document.getElementById('medNombres').value = '';
-            document.getElementById('medApellidos').value = '';
-            document.getElementById('medEsp').innerHTML = '<option value="">Seleccione primero un hospital...</option>';
-
-            // Limpiar los nuevos campos si existen en el HTML
-            const elCmp = document.getElementById('inputCmpMedico');
-            const elRne = document.getElementById('inputRneMedico');
-            const elExp = document.getElementById('inputExperienciaMedico');
-            const elForm = document.getElementById('inputFormacionMedico');
-            const elIdiomas = document.getElementById('inputIdiomasMedico');
-
-            if (elCmp) elCmp.value = '';
-            if (elRne) elRne.value = '';
-            if (elExp) elExp.value = '';
-            if (elForm) elForm.value = '';
-            if (elIdiomas) elIdiomas.value = 'Español';
-
-            const modal = new bootstrap.Modal(document.getElementById('modalNuevoMedico'));
-            modal.show();
-        }
-
-        // Función para enviar los datos al backend
-        async function guardarMedicoUnico() {
-            const establecimiento_id = document.getElementById('medHosp').value;
-            const especialidad_id = document.getElementById('medEsp').value;
-            const nombres = document.getElementById('medNombres').value.trim();
-            const apellidos = document.getElementById('medApellidos').value.trim();
-
-            const cmp = document.getElementById('inputCmpMedico')?.value.trim() || null;
-            const rne = document.getElementById('inputRneMedico')?.value.trim() || null;
-            const expRaw = document.getElementById('inputExperienciaMedico')?.value;
-            const anios_experiencia = expRaw !== undefined && expRaw !== '' ? Number(expRaw) : 0;
-            const formacion = document.getElementById('inputFormacionMedico')?.value.trim() || null;
-            const idiomas = document.getElementById('inputIdiomasMedico')?.value.trim() || 'Español';
-
-            if (!establecimiento_id || !especialidad_id || !nombres || !apellidos) {
-                mostrarToast("Por favor, complete todos los campos obligatorios.", "danger");
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_URL}/api/admin/medicos`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        nombres,
-                        apellidos,
-                        establecimiento_id,
-                        especialidad_id,
-                        cmp,
-                        rne,
-                        anios_experiencia,
-                        formacion,
-                        idiomas
-                    })
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    mostrarToast("¡Médico registrado con éxito!", "success");
-
-                    bootstrap.Modal.getInstance(document.getElementById('modalNuevoMedico')).hide();
-                    const hActual = document.getElementById('filtroHospitalAgendas').value;
-                    const espActual = document.getElementById('filtroEspecialidadAgendas').value;
-                    if (hActual) cargarMedicosAgendas(hActual, espActual);
-                } else {
-                    mostrarToast(data.error || "No se pudo registrar el médico.", "danger");
-                }
-            } catch (err) {
-                console.error(err);
-                mostrarToast("Error al conectar con el servidor.", "danger");
-            }
-        }
-
-        function abrirModalNuevoHorario() {
-            const selectHosp = document.getElementById('horHosp');
-            selectHosp.innerHTML = '<option value="">Seleccione un hospital...</option>';
-            hospitalesAdmin.forEach(h => {
-                selectHosp.innerHTML += `<option value="${h.id}">${h.nombre}</option>`;
-            });
-
-            // 👉 Limpiamos los campos uno por uno de forma segura:
-            document.getElementById('horFecha').value = '';
-            document.getElementById('horInicio').value = '';
-            document.getElementById('horFin').value = '';
-            document.getElementById('horEsp').innerHTML = '<option value="">Seleccione primero un hospital...</option>';
-            document.getElementById('horMedicoId').innerHTML = '<option value="">Seleccione primero una especialidad...</option>';
-
-            // Abrimos el modal correctamente
-            new bootstrap.Modal(document.getElementById('modalNuevoHorario')).show();
-        }
-
-        async function cargarEspecialidadesAdmin() {
-            const hospId = document.getElementById('selectHospitalAdmin').value;
-            if (!hospId) return;
-
-            try {
-                const res = await fetch(`${API_URL}/api/admin/establecimientos/${hospId}/especialidades`);
-                const especialidades = await res.json();
-                const tbody = document.getElementById('tablaEspecialidades');
-                tbody.innerHTML = '';
-
-                if (especialidades.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No hay especialidades registradas.</td></tr>';
-                    return;
-                }
-
-                const espUnicas = [];
-                const idsVistos = new Set();
-                especialidades.forEach(esp => {
-                    if (!idsVistos.has(esp.id)) {
-                        idsVistos.add(esp.id);
-                        espUnicas.push(esp);
-                    }
-                });
-
-                espUnicas.forEach(esp => {
-                    const tr = document.createElement('tr');
-
-                    const esActivo = esp.estado === 'Habilitado' || !esp.estado;
-                    const badgeClass = esActivo ? 'bg-success' : 'bg-danger';
-                    const badgeText = esActivo ? 'Habilitado' : 'Deshabilitado';
-                    const btnClass = esActivo ? 'btn-outline-danger' : 'btn-outline-success';
-                    const btnText = esActivo ? 'Deshabilitar' : 'Habilitar';
-
-                    tr.innerHTML = `
-                <td>
-                    <span class="fs-5 me-2">${esp.icono || '🩺'}</span> 
-                    <span class="fw-bold">${esp.nombre}</span>
-                </td>
-                <td class="text-muted small">${esp.descripcion || 'Servicio médico'}</td>
-                <td class="text-center">
-                    <span class="badge ${badgeClass} px-3 py-2 estado-badge">${badgeText}</span>
-                </td>
-                <td class="text-end">
-                    <button class="btn btn-sm ${btnClass} fw-bold px-3 btn-accion" onclick="alternarEstado(this, ${esp.id})">
-                        ${btnText}
-                    </button>
-                </td>
-            `;
-                    tbody.appendChild(tr);
-                });
-            } catch (err) {
-                console.error("Error al cargar especialidades:", err);
-            }
-        }
-        async function cargarMedicosPorEspecialidad(espId) {
-            const hospId = document.getElementById('horHosp').value;
-            const selectMed = document.getElementById('horMedicoId');
-            selectMed.innerHTML = '<option value="">Cargando médicos...</option>';
-
-            if (!espId || !hospId) {
-                selectMed.innerHTML = '<option value="">Seleccione primero una especialidad...</option>';
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_URL}/api/establecimientos/${hospId}/especialidades/${espId}/medicos-lista`);
-                const medicos = await res.json();
-
-                selectMed.innerHTML = '<option value="">Seleccione un médico...</option>';
-
-                if (!medicos || medicos.length === 0) {
-                    selectMed.innerHTML = '<option value="">No hay médicos registrados en esta especialidad</option>';
-                    return;
-                }
-
-                medicos.forEach(m => {
-                    selectMed.innerHTML += `<option value="${m.id}">${m.nombre_completo}</option>`;
-                });
-            } catch (err) {
-                console.error("Error al cargar médicos:", err);
-                selectMed.innerHTML = '<option value="">Error al cargar médicos</option>';
-            }
-        }
-
-        
-
-        async function guardarHorarioUnico() {
-            const medico_id = document.getElementById('horMedicoId').value;
-            const fecha = document.getElementById('horFecha').value;
-            const hora_inicio = document.getElementById('horInicio').value;
-            const hora_fin = document.getElementById('horFin').value;
-
-            if (!medico_id || !fecha || !hora_inicio || !hora_fin) {
-                mostrarToast("Por favor, complete todos los campos del horario.", "danger");
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_URL}/api/admin/horarios`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ medico_id, fecha, hora_inicio, hora_fin })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    // 👉 Mensaje personalizado para el horario
-                    mostrarToast("¡Horario asignado al médico con éxito!", "success");
-
-                    bootstrap.Modal.getInstance(document.getElementById('modalNuevoHorario')).hide();
-                    const hActual = document.getElementById('filtroHospitalAgendas').value;
-                    const espActual = document.getElementById('filtroEspecialidadAgendas').value;
-                    if (hActual) cargarMedicosAgendas(hActual, espActual);
-                }
-            } catch (err) {
-                console.error(err);
-                mostrarToast("Error al conectar con el servidor.", "danger");
-            }
-        }
-
-        function cerrarSesionAdmin() {
-            localStorage.removeItem('adminLogueado');
-            window.location.href = 'index.html';
-        }
-        async function cargarMetricasDashboard() {
-            try {
-                const res = await fetch(`${API_URL}/api/admin/metricas`);
-                const data = await res.json();
-
-                document.getElementById('statCitas').innerText = data.citas_activas ?? 0;
-                document.getElementById('statMedicos').innerText = data.total_medicos ?? 0;
-                document.getElementById('statPacientes').innerText = data.total_pacientes ?? 0;
-                document.getElementById('statHospitales').innerText = data.total_hospitales ?? 0;
-            } catch (err) {
-                console.error("Error al cargar las métricas:", err);
-            }
-        }
-        async function cargarCitasRecientes() {
-            try {
-                const res = await fetch(`${API_URL}/api/admin/citas-recientes`);
-                const citas = await res.json();
-                const tbody = document.getElementById('tablaCitasRecientesBody');
-                tbody.innerHTML = '';
-
-                if (!citas || citas.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No hay reservas recientes en el sistema.</td></tr>`;
-                    return;
-                }
-
-                citas.forEach(c => {
-                    tbody.innerHTML += `
-                <tr>
-                    
-                    <td>${c.paciente_nombre}</td>
-                    <td>${c.especialidad_name}</td>
-                    <td>${c.establecimiento_name}</td>
-                    <td><span class="badge bg-success">${c.estado}</span></td>
-                </tr>
-            `;
-                });
-            } catch (err) {
-                console.error("Error al cargar citas recientes:", err);
-            }
-        }
-        function mostrarMensajeBonito(texto) {
-            document.getElementById('toastMensaje').textContent = texto;
-            const toastEl = document.getElementById('toastExito');
-            const toast = new bootstrap.Toast(toastEl, { delay: 3000 }); // Se oculta solo en 3 segundos
-            toast.show();
-        }
-        function mostrarToast(mensaje, tipo = 'success') {
-            const toastMensaje = document.getElementById('toastMensaje');
-            const toastEl = document.getElementById('toastExito');
-
-            // Cambiamos el color según el tipo (success para verde, danger para rojo/error)
-            toastEl.className = `toast align-items-center text-white bg-${tipo} border-0`;
-            toastMensaje.textContent = mensaje;
-
-            const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
-            toast.show();
-        }
-
-
-        async function cargarGraficoEspecialidades() {
-            try {
-                const res = await fetch(`${API_URL}/api/admin/grafico-especialidades`);
-                const resultados = await res.json();
-
-                const labels = resultados.map(r => r.especialidad_nombre);
-                const valores = resultados.map(r => r.total);
-
-                const ctxEsp = document.getElementById('graficoEspecialidades').getContext('2d');
-
-                // Destruye el gráfico anterior si ya existía para evitar errores de duplicidad
-                if (window.miGraficoDoughnut) {
-                    window.miGraficoDoughnut.destroy();
-                }
-
-                window.miGraficoDoughnut = new Chart(ctxEsp, {
-                    type: 'doughnut',
-                    data: {
-                        labels: labels.length > 0 ? labels : ['Sin datos'],
-                        datasets: [{
-                            data: valores.length > 0 ? valores : [1],
-                            backgroundColor: ['#004060', '#059669', '#f59e0b', '#dc3545', '#6f42c1']
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false
-                    }
-                });
-            } catch (err) {
-                console.error("Error al cargar gráfico de especialidades:", err);
-            }
-        }
-        async function cargarDashboardPro() {
-            try {
-                const res = await fetch(`${API_URL}/api/admin/dashboard-completo`);
-                const data = await res.json();
-
-                // 1. Actualizar Tarjetas
-                // 1. Actualizar Tarjetas
-                document.getElementById('statProg').innerText = data.tarjetas.programadas; // Muestra el total (ej: 20)
-                document.getElementById('statProgSub').innerText = `${data.tarjetas.activas} cita(s) activa(s) en este momento.`; // Muestra las activas reales (ej: 5)
-
-                document.getElementById('statAten').innerText = data.tarjetas.atendidas;
-                document.getElementById('statAtenSub').innerText = `${data.tarjetas.pctAtendidas}% del total de citas.`;
-
-                document.getElementById('statCanc').innerText = data.tarjetas.canceladas;
-                document.getElementById('statCancSub').innerText = `${data.tarjetas.pctCanceladas}% del total de citas.`;
-
-                document.getElementById('statInas').innerText = `${data.tarjetas.tasaInasistencia}%`;
-                document.getElementById('statInasSub').innerText = `${data.tarjetas.inasistencias} inasistencia(s) registrada(s).`;
-
-                // 2. Gráfico de Barras (Citas por Especialidad)
-                const labelsEsp = data.porEspecialidad.map(e => e.especialidad_nombre);
-                const valoresEsp = data.porEspecialidad.map(e => e.total);
-
-                const ctxBarras = document.getElementById('graficoCitas').getContext('2d');
-                if (window.miGraficoBarras) window.miGraficoBarras.destroy();
-
-                window.miGraficoBarras = new Chart(ctxBarras, {
-                    type: 'bar',
-                    data: {
-                        labels: labelsEsp.length > 0 ? labelsEsp : ['Sin datos'],
-                        datasets: [{
-                            label: 'Citas Registradas',
-                            data: valoresEsp.length > 0 ? valoresEsp : [0],
-                            backgroundColor: '#004060',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } }
-                    }
-                });
-
-                // 3. Gráfico Circular (Distribución por Estado)
-                const dist = data.distribucionEstados;
-                const ctxEsp = document.getElementById('graficoEspecialidades').getContext('2d');
-                if (window.miGraficoDoughnut) window.miGraficoDoughnut.destroy();
-
-                window.miGraficoDoughnut = new Chart(ctxEsp, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Reservadas', 'Reprogramadas', 'Atendidas', 'Canceladas', 'Inasistencias'],
-                        datasets: [{
-                            data: [dist.reservadas, dist.reprogramadas, dist.atendidas, dist.canceladas, dist.inasistencias],
-                            backgroundColor: ['#004060', '#f59e0b', '#059669', '#dc2626', '#6f42c1']
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false
-                    }
-                });
-
-            } catch (err) {
-                console.error("Error al cargar el dashboard pro:", err);
-            }
-        }
-
-        // Asegúrate de llamarlo al iniciar la página
-        document.addEventListener('DOMContentLoaded', () => {
-            cargarDashboardPro();
-        });
-        async function registrarUsuarioAdmin(e) {
-            e.preventDefault(); // <--- Esto evita que la página se recargue
-
-            const nombres = document.getElementById('adminRegNombres').value.trim();
-            const dni = document.getElementById('adminRegDni').value.trim();
-            const correo = document.getElementById('adminRegCorreo').value.trim();
-            const password = document.getElementById('adminRegPassword').value.trim();
-
-            try {
-                const res = await fetch(`${API_URL}/api/auth/registro`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombres, dni, correo, password })
-                });
-
-                const data = await res.json();
-
-                if (res.ok && data.success) {
-                    mostrarAlertaModal("¡Registro Exitoso!", "El usuario ha sido registrado correctamente en el sistema.", false);
-                    document.getElementById('formAdminRegistro').reset();
-                } else {
-                    mostrarAlertaModal("Error", data.mensaje || "No se pudo registrar el usuario.", true);
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Error de conexión con el servidor.');
-            }
-        }
-        function mostrarAlertaModal(titulo, mensaje, esError = true) {
-            document.getElementById('tituloAlertaModal').innerText = titulo;
-            document.getElementById('mensajeAlertaModal').innerText = mensaje;
-
-            const icono = document.getElementById('iconoAlertaModal');
-            if (esError) {
-                icono.className = "mb-3 text-danger";
-                icono.innerHTML = '<i class="bi bi-exclamation-triangle-fill display-3"></i>';
-            } else {
-                icono.className = "mb-3 text-success";
-                icono.innerHTML = '<i class="bi bi-check-circle-fill display-3"></i>';
-            }
-
-            const modalAlerta = new bootstrap.Modal(document.getElementById('modalAlertaSistema'));
-            modalAlerta.show();
-        }
-        async function cargarEspecialidadesSelect(hospId, selectDestinoId) {
-            const selectEsp = document.getElementById(selectDestinoId);
-            selectEsp.innerHTML = '<option value="">Cargando especialidades...</option>';
-
-            if (!hospId) {
-                selectEsp.innerHTML = '<option value="">Seleccione primero un hospital...</option>';
-                return;
-            }
-
-            try {
-                const res = await fetch(`${API_URL}/api/establecimientos/${hospId}/especialidades`);
-                const especialidades = await res.json();
-
-                selectEsp.innerHTML = '<option value="">Seleccione una especialidad...</option>';
-
-                if (!especialidades || especialidades.length === 0) {
-                    selectEsp.innerHTML = '<option value="">No hay especialidades disponibles</option>';
-                    return;
-                }
-
-                const espUnicas = [];
-                const idsVistos = new Set();
-                especialidades.forEach(esp => {
-                    if (!idsVistos.has(esp.id)) {
-                        idsVistos.add(esp.id);
-                        espUnicas.push(esp);
-                    }
-                });
-
-                espUnicas.forEach(esp => {
-                    const opt = document.createElement('option');
-                    opt.value = esp.id;
-                    opt.textContent = esp.nombre;
-                    selectEsp.appendChild(opt);
-                });
-
-            } catch (err) {
-                console.error("Error al cargar especialidades para el select:", err);
-                selectEsp.innerHTML = '<option value="">Error al cargar especialidades</option>';
-            }
-        }
-    </script>
+    <script src="js/config.js"></script>
+    <script src="js/admin.js"></script>
 </body>
 
 </html>

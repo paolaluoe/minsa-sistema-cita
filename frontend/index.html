@@ -2,6 +2,7 @@
 <html lang="es">
 
 <head>
+
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/index.css">
+    <link rel="icon" href="data:,">
 </head>
 
 <body>
@@ -37,7 +39,7 @@
             </button>
             <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold"
                 data-bs-toggle="modal" data-bs-target="#modalAdminLogin">
-                <i class="fa-solid fa-user-shield me-1"></i> Panel Admin
+                <i class="fa-solid fa-user-shield me-1"></i> Acceso Personal
             </button>
         </div>
     </header>
@@ -183,19 +185,20 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 border-0 shadow-lg">
                 <div class="modal-header text-white" style="background-color: #002B40;">
-                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-shield me-2"></i>Acceso de Administrador
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-shield me-2"></i>Acceso de Personal MINSA
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                         aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <p class="text-muted small mb-4">Ingrese sus credenciales autorizadas para gestionar el sistema
-                        MINSA.</p>
+                    <p class="text-muted small mb-4">Ingrese su correo institucional y contraseña para acceder al
+                        sistema MINSA.</p>
                     <div class="mb-3">
-                        <label class="form-label fw-bold small text-secondary">Usuario Administrador</label>
+                        <label class="form-label fw-bold small text-secondary">Correo Institucional</label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fa-solid fa-user"></i></span>
-                            <input type="text" id="txtAdminUser" class="form-control" placeholder="Ej: admin">
+                            <span class="input-group-text bg-light"><i class="fa-solid fa-envelope"></i></span>
+                            <input type="email" id="txtAdminUser" class="form-control"
+                                placeholder="Ej: carlos.mendoza@minsa.gob.pe">
                         </div>
                     </div>
                     <div class="mb-4">
@@ -316,276 +319,10 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        const API_URL = window.location.hostname === 'localhost'
-            ? 'http://localhost:3000'
-            : 'https://minsa-sistema-cita.onrender.com';
+    <script src="js/config.js"></script>
+    <script src="js/accesibilidad.js"></script>
+    <script src="js/index.js"></script>
 
-        function validarLoginAdmin() {
-            const user = document.getElementById('txtAdminUser').value;
-            const pass = document.getElementById('txtAdminPass').value;
-
-            if (user === '00000000' && pass === 'admin123') {
-                localStorage.setItem('adminLogueado', 'true');
-                window.location.href = 'admin.html';
-            } else {
-                alert('Credenciales incorrectas. Acceso denegado.');
-            }
-        }
-
-        function cambiarTab(tipo) {
-            const tabLogin = document.getElementById('tabLogin');
-            const tabRegistro = document.getElementById('tabRegistro');
-            const formLogin = document.getElementById('formLogin');
-            const formRegistro = document.getElementById('formRegistro');
-
-            if (tipo === 'login') {
-                tabLogin.className = 'tab-custom active';
-                tabRegistro.className = 'tab-custom text-muted';
-                formLogin.classList.remove('d-none');
-                formRegistro.classList.add('d-none');
-            } else {
-                tabRegistro.className = 'tab-custom active';
-                tabLogin.className = 'tab-custom text-muted';
-                formRegistro.classList.remove('d-none');
-                formLogin.classList.add('d-none');
-            }
-        }
-
-        async function iniciarSesionBD(e) {
-            e.preventDefault();
-            const dni = document.getElementById('loginDni').value.trim();
-            const password = document.getElementById('loginPassword').value.trim();
-
-            try {
-                const res = await fetch(`${API_URL}/api/auth/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ dni, password })
-                });
-
-                const data = await res.json();
-
-                if (res.ok && data.success) {
-                    localStorage.setItem('pacienteNombre', `${data.usuario.nombres} ${data.usuario.apellidos}`);
-                    localStorage.setItem('pacienteDni', data.usuario.dni);
-                    window.location.href = 'reserva.html';
-                } else {
-                    mostrarAlertaModal("Acceso Denegado", data.mensaje || "DNI o contraseña incorrectos.", true);
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Error al conectar con el servidor backend.');
-            }
-        }
-
-        async function registrarUsuarioBD(e) {
-            e.preventDefault();
-            const nombres = document.getElementById('regNombres').value.trim();
-            const dni = document.getElementById('regDni').value.trim();
-            const correo = document.getElementById('regCorreo').value.trim();
-            const password = document.getElementById('regPassword').value.trim();
-
-            try {
-                const res = await fetch(`${API_URL}/api/auth/registro`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombres, dni, correo, password })
-                });
-
-                const data = await res.json();
-
-                if (res.ok && data.success) {
-                    const myModal = new bootstrap.Modal(document.getElementById('modalRegistroExitoso'));
-                    myModal.show();
-
-                    document.getElementById('btnIrLogin').onclick = () => {
-                        cambiarTab('login');
-                    };
-                } else {
-                    alert(data.mensaje || 'Error al registrar usuario');
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Error de conexión con el servidor.');
-            }
-        }
-
-        function toggleAltoContraste() {
-            const activo = document.body.classList.toggle('high-contrast');
-            const btn = document.getElementById('btnAltoContraste');
-            if (btn) {
-                btn.classList.toggle('activo', activo);
-                btn.blur();
-            }
-        }
-        let leyendo = false;
-
-        function hablarTexto(texto) {
-            if (!('speechSynthesis' in window)) {
-                alert('Lo siento, tu navegador no soporta la lectura de voz.');
-                return;
-            }
-            const synth = window.speechSynthesis;
-            synth.cancel();
-
-            const utterThis = new SpeechSynthesisUtterance(texto);
-            utterThis.lang = 'es-PE';
-            utterThis.rate = 0.95;
-
-            utterThis.onend = () => {
-                leyendo = false;
-                const btn = document.getElementById('btnAudio');
-                if (btn) btn.innerHTML = '<i class="fa-solid fa-volume-high me-1"></i> Escuchar página';
-            };
-
-            leyendo = true;
-            synth.speak(utterThis);
-        }
-
-        function escucharPagina() {
-            const synth = window.speechSynthesis;
-            const btn = document.getElementById('btnAudio');
-
-            if (leyendo || synth.speaking) {
-                synth.cancel();
-                leyendo = false;
-                if (btn) {
-                    btn.classList.remove('leyendo');
-                    btn.innerHTML = '<i class="fa-solid fa-volume-high me-1"></i> Escuchar página';
-                }
-                return;
-            }
-
-            const textosALeer = [];
-            document.querySelectorAll('h1, h2, h3, h4, p, label').forEach(el => {
-                if (!el.closest('.btn-escuchar-seccion') && el.offsetParent !== null && el.innerText.trim() !== '') {
-                    textosALeer.push(el.innerText.trim());
-                }
-            });
-
-            if (btn) {
-                btn.classList.add('leyendo');
-                btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i> Detener audio';
-            }
-            hablarTexto(textosALeer.join('. '));
-        }
-
-        function mostrarAlertaModal(titulo, mensaje, esError = true) {
-            document.getElementById('tituloAlertaModal').innerText = titulo;
-            document.getElementById('mensajeAlertaModal').innerText = mensaje;
-
-            const icono = document.getElementById('iconoAlertaModal');
-            if (esError) {
-                icono.className = "mb-3 text-danger";
-                icono.innerHTML = '<i class="bi bi-exclamation-triangle-fill display-3"></i>';
-            } else {
-                icono.className = "mb-3 text-success";
-                icono.innerHTML = '<i class="bi bi-check-circle-fill display-3"></i>';
-            }
-
-            const modalAlerta = new bootstrap.Modal(document.getElementById('modalAlertaSistema'));
-            modalAlerta.show();
-        }
-
-        const nivelesTextoGrande = [1, 1.06, 1.12, 1.18, 1.24, 1.3]; // 100%, 106%, 112%, 118%, 124%, 130% (máximo) 
-        let indiceNivelTexto = 0;
-
-        function toggleTextoGrande() {
-            indiceNivelTexto = (indiceNivelTexto + 1) % nivelesTextoGrande.length;
-            const factor = nivelesTextoGrande[indiceNivelTexto];
-
-            document.body.classList.toggle('large-text', factor > 1);
-
-            const elementos = document.querySelectorAll(
-                'h1, h2, h3, h4, p, label, span, small, a, button, input, .form-text, .lead'
-            );
-
-            elementos.forEach(el => {
-                if (factor === 1) {
-                    el.style.fontSize = '';
-                    delete el.dataset.sizeOriginal;
-                    return;
-                }
-
-                if (!el.dataset.sizeOriginal) {
-                    el.dataset.sizeOriginal = parseFloat(window.getComputedStyle(el).fontSize);
-                }
-
-                const baseSize = parseFloat(el.dataset.sizeOriginal);
-
-                // Ajuste fino para que títulos grandes e inputs/botones crezcan sin deformar ni cortar
-                let factorAjustado = factor;
-                if (el.tagName === 'H1' || el.tagName === 'H2') {
-                    factorAjustado = 1 + ((factor - 1) * 0.55);
-                } else if (el.tagName === 'INPUT' || el.tagName === 'BUTTON') {
-                    factorAjustado = 1 + ((factor - 1) * 0.75);
-                }
-
-                el.style.fontSize = (baseSize * factorAjustado) + 'px';
-            });
-        }
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Tab') {
-                event.stopPropagation();
-            }
-        });
-        let botonActivoSeccion = null;
-
-        function resetearBotonesSeccion() {
-            if (botonActivoSeccion) {
-                botonActivoSeccion.classList.remove('leyendo');
-                botonActivoSeccion.innerHTML = '<i class="fa-solid fa-volume-high me-1"></i> Escuchar sección';
-                botonActivoSeccion = null;
-            }
-        }
-
-        function leerSeccion(idSeccion, btnElement) {
-            if (!('speechSynthesis' in window)) {
-                alert('Tu navegador no soporta lectura por voz.');
-                return;
-            }
-
-            const synth = window.speechSynthesis;
-            const eraElMismoBoton = botonActivoSeccion === btnElement && (synth.speaking || synth.pending);
-
-            synth.cancel();
-            resetearBotonesSeccion();
-
-            if (eraElMismoBoton) {
-                return;
-            }
-
-            const seccion = document.getElementById(idSeccion);
-            if (!seccion) return;
-
-            const partes = [];
-            seccion.querySelectorAll('h1, h2, h3, h4, p, label, .form-text').forEach(el => {
-                if (!el.closest('.btn-escuchar-seccion') && el.offsetParent !== null && el.innerText.trim() !== '') {
-                    partes.push(el.innerText.trim());
-                }
-            });
-
-            const texto = partes.join('. ');
-            if (!texto) return;
-
-            const utterThis = new SpeechSynthesisUtterance(texto);
-            utterThis.lang = 'es-PE';
-            utterThis.rate = 0.95;
-
-            botonActivoSeccion = btnElement || null;
-            if (botonActivoSeccion) {
-                botonActivoSeccion.classList.add('leyendo');
-                botonActivoSeccion.innerHTML = '<i class="fa-solid fa-square me-1"></i> Detener lectura';
-            }
-
-            utterThis.onend = resetearBotonesSeccion;
-            utterThis.onerror = resetearBotonesSeccion;
-
-            synth.speak(utterThis);
-        }
-    </script>
 </body>
 
 </html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Búsqueda Flexible de Citas - MINSA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/reserva.css">
+</head>
+
+<body onload="inicializarBusquedaFlexible()">
+
+    <header class="minsa-bar d-flex justify-content-between align-items-center px-4 py-3 flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3">
+            <div class="logo-m">M</div>
+            <div>
+                <h1 class="h6 mb-0 fw-bold text-white">Ministerio de Salud</h1>
+                <p class="mb-0 text-white-50 small" style="font-size: 0.75rem;">Búsqueda Flexible de Citas Médicas</p>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button onclick="alternarAltoContraste()" id="btnAltoContraste"
+                class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold" style="font-size: 0.8rem;">
+                <i class="fa-solid fa-circle-half-stroke me-1"></i> Alto contraste
+            </button>
+            <button onclick="alternarTextoGrande()" id="btnTextoGrande"
+                class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold text-dark" style="font-size: 0.8rem;">
+                <i class="fa-solid fa-text-height me-1"></i> A+ Texto grande
+            </button>
+            <button onclick="escucharPagina()" id="btnAudio"
+                class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold" style="font-size: 0.8rem;">
+                <i class="fa-solid fa-volume-high me-1"></i> Escuchar página
+            </button>
+
+            <span class="text-white-50">|</span>
+
+            <span class="text-white small fw-semibold">
+                <i class="fa-solid fa-user me-1"></i> <span id="lblPacienteNombre">Paciente</span>
+            </span>
+
+            <a href="reserva.html" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
+                <i class="fa-solid fa-list-ol me-1"></i> Flujo Paso a Paso
+            </a>
+
+            <button onclick="verMisCitas()" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
+                <i class="fa-solid fa-calendar-check me-1"></i> Mis Citas
+            </button>
+
+            <button onclick="cerrarSesion()" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
+                Cerrar Sesión
+            </button>
+        </div>
+    </header>
+
+    <main class="container my-4" style="max-width: 980px;">
+        <div class="card card-reserva p-4 p-md-5 border-0 shadow-sm rounded-4">
+
+            <!-- ESTADO 1: FILTROS (VISIBLE AL ENTRAR) -->
+            <div id="vistaPasoFiltros">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div>
+                        <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">
+                            BÚSQUEDA FLEXIBLE
+                        </span>
+                        <h2 class="h4 fw-bold text-dark mb-1">¿Cómo deseas buscar tu cita médica?</h2>
+                        <p class="text-muted small mb-0">
+                            Completa los datos que desee; el sistema solo solicitará los faltantes.
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 fw-semibold"
+                        onclick="limpiarFiltrosFlexibles()">
+                        <i class="fa-solid fa-rotate-left me-1"></i> Limpiar campos
+                    </button>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-secondary">
+                            <i class="fa-solid fa-stethoscope text-primary me-1"></i> Especialidad
+                            <span class="fw-normal text-muted">(Opcional)</span>
+                        </label>
+                        <select id="flexEspecialidad" class="form-select" onchange="actualizarContadorFlexible()">
+                            <option value="">Cualquier especialidad</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-secondary">
+                            <i class="fa-solid fa-hospital text-primary me-1"></i> Hospital / Centro de Salud
+                            <span class="fw-normal text-muted">(Opcional)</span>
+                        </label>
+                        <select id="flexHospital" class="form-select" onchange="actualizarContadorFlexible()">
+                            <option value="">Cualquier establecimiento</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-secondary">
+                            <i class="fa-solid fa-user-doctor text-primary me-1"></i> Médico de preferencia
+                            <span class="fw-normal text-muted">(Opcional)</span>
+                        </label>
+                        <select id="flexMedico" class="form-select" onchange="actualizarContadorFlexible()">
+                            <option value="">Cualquier médico disponible</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-secondary">
+                            <i class="fa-regular fa-calendar text-primary me-1"></i> Fecha preferida
+                            <span class="fw-normal text-muted">(Opcional)</span>
+                        </label>
+                        <input type="date" id="flexFecha" class="form-control" onchange="actualizarContadorFlexible()">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-secondary d-block mb-2">
+                        <i class="fa-regular fa-clock text-primary me-1"></i> Preferencia de Turno / Horario
+                        <span class="fw-normal text-muted">(Opcional)</span>
+                    </label>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <button type="button" class="turno-pill active" id="flex-turno-todos"
+                                onclick="seleccionarTurnoFlexible('todos')">
+                                <div class="fw-bold turno-titulo small">
+                                    <i class="fa-solid fa-layer-group text-primary me-1"></i> Todos
+                                </div>
+                                <small class="text-muted" style="font-size: 0.72rem;">Todo el día</small>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <button type="button" class="turno-pill" id="flex-turno-manana"
+                                onclick="seleccionarTurnoFlexible('manana')">
+                                <div class="fw-bold turno-titulo small">
+                                    <i class="fa-solid fa-sun text-warning me-1"></i> Mañana
+                                </div>
+                                <small class="text-muted" style="font-size: 0.72rem;">07:00 - 12:00</small>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <button type="button" class="turno-pill" id="flex-turno-tarde"
+                                onclick="seleccionarTurnoFlexible('tarde')">
+                                <div class="fw-bold turno-titulo small">
+                                    <i class="fa-solid fa-cloud-sun text-info me-1"></i> Tarde
+                                </div>
+                                <small class="text-muted" style="font-size: 0.72rem;">12:00 - 18:00</small>
+                            </button>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <button type="button" class="turno-pill" id="flex-turno-noche"
+                                onclick="seleccionarTurnoFlexible('noche')">
+                                <div class="fw-bold turno-titulo small">
+                                    <i class="fa-solid fa-moon text-secondary me-1"></i> Noche
+                                </div>
+                                <small class="text-muted" style="font-size: 0.72rem;">18:00 - 21:00</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="fw-bold text-dark small" id="flexTextoCoincidencias">
+                        Buscando horarios disponibles...
+                    </div>
+                    <div class="text-muted small" id="flexSubtextoCoincidencias">
+                        Al buscar, solo te pediremos lo que falte.
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top flex-wrap">
+                    <a href="reserva.html" class="btn btn-outline-secondary fw-semibold px-3 py-2">
+                        Ir al flujo paso a paso
+                    </a>
+                    <button type="button" id="btnBuscarFlexible" class="btn btn-success fw-bold px-4 py-2"
+                        style="background-color: #047857; border: none;" onclick="ejecutarBusquedaFlexible()">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> Buscar disponibilidad
+                    </button>
+                </div>
+            </div>
+
+            <!-- ESTADO 2: LO QUE FALTE COMPLETAR (APARECE SOLO TRAS CLIC EN BUSCAR) -->
+            <div id="vistaPasoFaltante" class="d-none">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+                    <div>
+                        <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">
+                            COMPLETE LO FALTANTE
+                        </span>
+                        <h2 class="h4 fw-bold text-dark mb-1" id="flexTituloFaltante">Resultados disponibles</h2>
+                        <div class="text-muted small" id="flexResumenFiltros"></div>
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold px-3 py-2"
+                        onclick="volverAFiltrosFlexibles()">
+                        <i class="fa-solid fa-sliders me-1"></i> Cambiar filtros
+                    </button>
+                </div>
+
+                <div id="flexContenedorResultados" class="row g-3"></div>
+            </div>
+
+            <!-- SECCIÓN B: CONFIRMACIÓN DE CITA -->
+            <div id="vistaConfirmacionFlexible" class="d-none">
+                <div class="mb-4">
+                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">
+                        CONFIRMACIÓN DE CITA
+                    </span>
+                    <h2 class="h4 fw-bold text-dark mb-1">Revise los datos de su cita</h2>
+                    <p class="text-muted small">Confirme que toda la información sea correcta.</p>
+                </div>
+
+                <div class="card border rounded-3 p-4 mb-4 shadow-sm bg-white">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                        <div>
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Cita médica</span>
+                            <h5 id="resumenEspecialidad" class="fw-bold text-dark mb-0">Especialidad</h5>
+                        </div>
+                        <span class="badge text-dark px-3 py-2 fw-semibold"
+                            style="font-size: 0.75rem; background-color: #fef08a !important;">Por confirmar</span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Paciente</span>
+                            <span id="resumenPaciente" class="fw-semibold text-dark">Nombre</span>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">DNI</span>
+                            <span id="resumenDni" class="fw-semibold text-dark">DNI</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 border-top pt-3">
+                        <span class="text-muted small d-block" style="font-size: 0.75rem;">Centro de salud</span>
+                        <span id="resumenHospital" class="fw-semibold text-dark">Hospital</span>
+                    </div>
+
+                    <div class="row g-3 mb-3 border-top pt-3">
+                        <div class="col-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Fecha</span>
+                            <span id="resumenFecha" class="fw-semibold text-dark">Fecha</span>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Hora</span>
+                            <span id="resumenHora" class="fw-semibold text-dark">Hora</span>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <span class="text-muted small d-block" style="font-size: 0.75rem;">Médico</span>
+                        <span id="resumenMedico" class="fw-semibold text-dark">Médico</span>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
+                    <span><strong>Aviso importante:</strong> Por favor, acérquese al establecimiento de salud de
+                        <strong>10 a 15 minutos antes</strong> de su cita programada.</span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="button" onclick="volverAResultadosFlexibles()"
+                        class="btn btn-outline-secondary w-50 fw-bold py-3">
+                        Cambiar horario
+                    </button>
+                    <button type="button" onclick="ejecutarConfirmacionFlexible()"
+                        class="btn btn-success w-50 fw-bold py-3 shadow-sm"
+                        style="background-color: #047857; border: none;">
+                        <i class="fa-solid fa-check me-2"></i> Confirmar cita
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Sin Resultados Exactos -->
+    <div id="modalSinResultadosFlex" class="modal" tabindex="-1"
+        style="display: none; background: rgba(15, 23, 42, 0.6); z-index: 1060;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 bg-white">
+                <div class="modal-body text-center p-4 p-md-5">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                        style="width: 64px; height: 64px; background-color: #fef3c7; color: #d97706; font-size: 1.6rem;">
+                        <i class="fa-solid fa-calendar-xmark"></i>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-2">No encontramos horarios con esa combinación exacta</h4>
+                    <p class="text-muted small mb-4">
+                        Intenta quitar alguno de los filtros (por ejemplo, la fecha o el turno) para ver más médicos
+                        disponibles.
+                    </p>
+                    <button type="button" onclick="volverAAjustarPreferencias()"
+                        class="btn fw-bold text-white px-4 py-2 rounded-3 shadow-sm"
+                        style="background-color: #072a47; border: none;">
+                        Ajustar preferencias de búsqueda
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Mis Citas -->
+    <div id="modalMisCitas" class="modal" tabindex="-1" style="display: none; background: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content p-4 rounded-4 shadow bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                    <h5 class="fw-bold text-dark m-0">
+                        <i class="fa-solid fa-calendar-days text-primary me-2"></i>Mis Citas Médicas Reservadas
+                    </h5>
+                    <button type="button" onclick="cerrarModalCitas()" class="btn-close"></button>
+                </div>
+                <div id="listaMisCitasContainer" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center py-3 text-muted small border-top bg-white mt-auto">
+        <p class="mb-0">© 2026 Ministerio de Salud del Perú - Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/accesibilidad.js"></script>
+    <script src="js/busqueda-flexible.js"></script>
+</body>
+
+</html>

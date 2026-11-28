@@ -39,6 +39,67 @@
                 </div>
             </div>
         </div>
+
+        <!-- Sección: Preferencias Horarias (Mañana / Tarde / Noche) -->
+        <div class="card border-0 shadow-sm p-4 bg-white">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h5 fw-bold text-dark mb-1">
+                        <i class="fa-regular fa-clock text-primary me-2"></i>Preferencias Horarias de Pacientes
+                    </h2>
+                    <p class="text-muted small mb-0">
+                        Citas confirmadas por turno y búsquedas sin cupo disponible (Mañana 07:00–12:00, Tarde 12:00–18:00, Noche 18:00–21:00)
+                    </p>
+                </div>
+                <span class="badge bg-primary-subtle text-primary px-3 py-2 fw-semibold" id="badgeTurnoTop">
+                    Turno top: Cargando...
+                </span>
+            </div>
+
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-7">
+                    <div style="height: 290px;">
+                        <canvas id="graficoPreferenciasHorarias"></canvas>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="row g-3" id="resumenTurnosCards">
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold text-dark"><i class="fa-solid fa-sun text-warning me-2"></i>Mañana (07:00 - 12:00)</div>
+                                    <small class="text-muted" id="sub-manana">Confirmadas: 0 · Sin cupo: 0</small>
+                                </div>
+                                <span class="badge bg-primary fs-6" id="total-manana">0</span>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold text-dark"><i class="fa-solid fa-cloud-sun text-info me-2"></i>Tarde (12:00 - 18:00)</div>
+                                    <small class="text-muted" id="sub-tarde">Confirmadas: 0 · Sin cupo: 0</small>
+                                </div>
+                                <span class="badge bg-success fs-6" id="total-tarde">0</span>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold text-dark"><i class="fa-solid fa-moon text-secondary me-2"></i>Noche (18:00 - 21:00)</div>
+                                    <small class="text-muted" id="sub-noche">Confirmadas: 0 · Sin cupo: 0</small>
+                                </div>
+                                <span class="badge bg-dark fs-6" id="total-noche">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/dashboard.js"></script>
 </body>
 </html>
