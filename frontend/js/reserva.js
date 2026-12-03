@@ -1640,6 +1640,12 @@ window.escucharPagina = function () {
         window.speechSynthesis.cancel();
         leyendoAudioReserva = false;
         actualizarBotonesAudioVisual(false);
+        if (typeof enviarEventoAccesibilidadGA === 'function') {
+            enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+                accion: 'detener',
+                alcance: 'pagina'
+            });
+        }
         return;
     }
 
@@ -1663,6 +1669,12 @@ window.escucharPagina = function () {
         actualizarBotonesAudioVisual(false);
     };
 
+    if (typeof enviarEventoAccesibilidadGA === 'function') {
+        enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+            accion: 'iniciar',
+            alcance: 'pagina'
+        });
+    }
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
 };

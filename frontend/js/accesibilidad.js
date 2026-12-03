@@ -1,3 +1,10 @@
+// Envía eventos personalizados de accesibilidad a GA4 sin datos personales (Ley N.° 29733)
+function enviarEventoAccesibilidadGA(nombreEvento, parametros = {}) {
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', nombreEvento, parametros);
+    }
+}
+
 function toggleAltoContraste() {
     const activo = document.body.classList.toggle('high-contrast');
     const btn = document.getElementById('btnAltoContraste');
@@ -5,6 +12,9 @@ function toggleAltoContraste() {
         btn.classList.toggle('activo', activo);
         btn.blur();
     }
+    enviarEventoAccesibilidadGA('clic_alto_contraste', {
+        estado: activo ? 'activado' : 'desactivado'
+    });
 }
 
 function alternarAltoContraste() {
@@ -18,6 +28,9 @@ function alternarAltoContraste() {
         }
     }
     localStorage.setItem('accesibilidadAltoContraste', esContraste ? 'true' : 'false');
+    enviarEventoAccesibilidadGA('clic_alto_contraste', {
+        estado: esContraste ? 'activado' : 'desactivado'
+    });
 }
 
 const nivelesTextoGrande = [1, 1.06, 1.12, 1.18, 1.24, 1.3];
@@ -54,6 +67,11 @@ function toggleTextoGrande() {
         }
 
         el.style.fontSize = (baseSize * factorAjustado) + 'px';
+    });
+
+    enviarEventoAccesibilidadGA('clic_aumentar_texto', {
+        nivel: indiceNivelTexto,
+        escala: factor
     });
 }
 
@@ -97,6 +115,10 @@ function aplicarNivelTextoGrande(indice) {
 
 function alternarTextoGrande() {
     aplicarNivelTextoGrande(indiceNivelTexto + 1);
+    enviarEventoAccesibilidadGA('clic_aumentar_texto', {
+        nivel: indiceNivelTexto,
+        escala: nivelesTextoGrande[indiceNivelTexto]
+    });
 }
 
 let leyendo = false;
@@ -134,6 +156,10 @@ function escucharPagina() {
             btn.classList.remove('leyendo');
             btn.innerHTML = '<i class="fa-solid fa-volume-high me-1"></i> Escuchar página';
         }
+        enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+            accion: 'detener',
+            alcance: 'pagina'
+        });
         return;
     }
 
@@ -148,6 +174,10 @@ function escucharPagina() {
         btn.classList.add('leyendo');
         btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i> Detener audio';
     }
+    enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+        accion: 'iniciar',
+        alcance: 'pagina'
+    });
     hablarTexto(textosALeer.join('. '));
 }
 
@@ -180,6 +210,10 @@ function leerSeccion(idSeccion, btnElement) {
     resetearBotonesSeccion();
 
     if (eraElMismoBoton) {
+        enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+            accion: 'detener',
+            alcance: 'seccion'
+        });
         return;
     }
 
@@ -209,6 +243,10 @@ function leerSeccion(idSeccion, btnElement) {
     utterThis.onend = resetearBotonesSeccion;
     utterThis.onerror = resetearBotonesSeccion;
 
+    enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+        accion: 'iniciar',
+        alcance: 'seccion'
+    });
     synth.speak(utterThis);
 }
 

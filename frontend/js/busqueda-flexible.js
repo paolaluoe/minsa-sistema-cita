@@ -541,12 +541,24 @@ window.escucharPagina = function () {
     if (!('speechSynthesis' in window)) return;
     if (window.speechSynthesis.speaking) {
         window.speechSynthesis.cancel();
+        if (typeof enviarEventoAccesibilidadGA === 'function') {
+            enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+                accion: 'detener',
+                alcance: 'pagina'
+            });
+        }
         return;
     }
     const texto = document.querySelector('main')?.innerText || '';
     const utt = new SpeechSynthesisUtterance(texto);
     utt.lang = 'es-PE';
     utt.rate = 0.95;
+    if (typeof enviarEventoAccesibilidadGA === 'function') {
+        enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
+            accion: 'iniciar',
+            alcance: 'pagina'
+        });
+    }
     window.speechSynthesis.speak(utt);
 };
 
