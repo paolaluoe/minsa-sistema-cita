@@ -16,5 +16,10 @@ router.get('/admin/dashboard-completo', adminController.dashboardCompleto);
 
 //Guardar horario preferido
 router.get('/dashboard/preferencias-horarias', adminController.preferenciasHorarias);
+router.get('/admin/medico-mas-solicitado', adminController.medicoMasSolicitado);
+
+router.get('/admin/pacientes', adminController.listarPacientesAdmin);
+router.put('/admin/pacientes/:id', adminController.editarPacienteAdmin);
+router.delete('/admin/pacientes/:id', adminController.eliminarPacienteAdmin);
 
 module.exports = router;

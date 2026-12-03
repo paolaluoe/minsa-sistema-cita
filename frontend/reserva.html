@@ -83,12 +83,21 @@
             <!-- VISTA 1: HOSPITAL Y ESPECIALIDAD -->
             <div id="vistaPaso1">
 
-                <div class="mb-3">
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">PASO
-                        1 DE 3</span>
-                    <h2 class="h4 fw-bold text-dark mb-1">¿En qué horario y especialidad desea atenderse?</h2>
-                    <p class="text-muted small">Seleccione su turno preferido, su centro de salud referencial y la
-                        especialidad médica.</p>
+                <div class="d-flex flex-wrap flex-md-nowrap justify-content-between align-items-start gap-3 mb-4">
+                    <div class="flex-grow-1">
+                        <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">
+                            PASO 1 DE 3
+                        </span>
+                        <h2 class="h4 fw-bold text-dark mb-1">¿En qué horario y especialidad desea atenderse?</h2>
+                        <p class="text-muted small mb-0">Seleccione su turno preferido, su centro de salud referencial y
+                            la especialidad médica.</p>
+                    </div>
+
+                    <button type="button" onclick="abrirModalBusquedaFlexible()"
+                        class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold shadow-sm flex-shrink-0"
+                        style="font-size: 0.85rem;">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> Búsqueda rápida flexible
+                    </button>
                 </div>
 
                 <!-- 1. Preferencia horaria -->
@@ -109,7 +118,8 @@
                             <button type="button" class="turno-pill" id="pill-turno-manana"
                                 onclick="seleccionarPreferenciaTurno('manana')">
                                 <div class="fw-bold turno-titulo small"><i
-                                        class="fa-solid fa-sun text-warning me-1"></i> Mañana</div>
+                                        class="fa-solid fa-sun text-warning me-1"></i>
+                                    Mañana</div>
                                 <small class="text-muted" style="font-size: 0.72rem;">07:00 - 12:00</small>
                             </button>
                         </div>
@@ -117,7 +127,8 @@
                             <button type="button" class="turno-pill" id="pill-turno-tarde"
                                 onclick="seleccionarPreferenciaTurno('tarde')">
                                 <div class="fw-bold turno-titulo small"><i
-                                        class="fa-solid fa-cloud-sun text-info me-1"></i> Tarde</div>
+                                        class="fa-solid fa-cloud-sun text-info me-1"></i>
+                                    Tarde</div>
                                 <small class="text-muted" style="font-size: 0.72rem;">12:00 - 18:00</small>
                             </button>
                         </div>
@@ -125,13 +136,13 @@
                             <button type="button" class="turno-pill" id="pill-turno-noche"
                                 onclick="seleccionarPreferenciaTurno('noche')">
                                 <div class="fw-bold turno-titulo small"><i
-                                        class="fa-solid fa-moon text-secondary me-1"></i> Noche</div>
+                                        class="fa-solid fa-moon text-secondary me-1"></i>
+                                    Noche</div>
                                 <small class="text-muted" style="font-size: 0.72rem;">18:00 - 21:00</small>
                             </button>
                         </div>
                     </div>
                 </div>
-
 
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
@@ -261,7 +272,17 @@
 
                 <div class="card border rounded-3 p-3 mb-4 shadow-sm bg-white">
                     <div class="d-flex justify-content-between align-items-center mb-3 px-2 flex-wrap gap-2">
-                        <h5 class="fw-bold text-dark mb-0">Noviembre 2026</h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                onclick="cambiarMesCalendario(-1)" aria-label="Mes anterior">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <h5 class="fw-bold text-dark mb-0" id="lblMesCalendario">Diciembre 2026</h5>
+                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                onclick="cambiarMesCalendario(1)" aria-label="Mes siguiente">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
                         <small class="fw-semibold text-primary" id="lblMedicoCalendario">Médico especialista</small>
                     </div>
 
@@ -441,9 +462,10 @@
     <!-- Modal de Búsqueda Flexible -->
     <div id="modalBusquedaFlexible" class="modal" tabindex="-1"
         style="display: none; background: rgba(15, 23, 42, 0.6); z-index: 1055; overflow-y: auto;">
-        <div class="modal-dialog modal-xl modal-dialog-centered my-4">
+        <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered my-3"
+            style="max-width: 92vw; width: 1280px;">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white">
-                <div class="p-4 text-white d-flex justify-content-between align-items-center flex-wrap gap-3"
+                <div class="modal-header-minsa p-4 text-white d-flex justify-content-between align-items-center flex-wrap gap-3"
                     style="background-color: #072a47;">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-3 bg-white bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -584,9 +606,9 @@
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top flex-wrap">
-                        <button type="button" class="btn btn-outline-secondary fw-semibold px-3 py-2"
+                        <button type="button" class="btn btn-outline-primary fw-semibold px-3 py-2 btn-flujo-paso"
                             onclick="irAFlujoPasoAPaso()">
-                            Ir al flujo paso a paso
+                            <i class="fa-solid fa-list-ol me-1"></i> Ir al flujo paso a paso
                         </button>
                         <button type="button" id="btnBuscarFlexible" class="btn btn-success fw-bold px-4 py-2"
                             style="background-color: #047857; border: none;" onclick="ejecutarBusquedaFlexible()">

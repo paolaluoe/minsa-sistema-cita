@@ -2,22 +2,89 @@
 if (localStorage.getItem('adminLogueado') !== 'true') {
     window.location.href = 'index.html';
 }
+
 // Variables globales para almacenar hospitales y el turno seleccionado para eliminar
 let hospitalesAdmin = [];
 let turnoAEliminar = null;
 let elementoBtnAEliminar = null;
+
+function obtenerHoyPeruIso() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Lima',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+}
+
+function normalizarHoraAdmin(horaStr) {
+    if (!horaStr) return null;
+    const limpio = String(horaStr).trim().slice(0, 8);
+    const partes = limpio.split(':');
+    if (partes.length < 2) return null;
+    const hh = partes[0].padStart(2, '0');
+    const mm = partes[1].padStart(2, '0');
+    const ss = (partes[2] || '00').padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+}
+
+function horaAMinutosAdmin(horaStr) {
+    const norm = normalizarHoraAdmin(horaStr);
+    if (!norm) return null;
+    const [hh, mm] = norm.split(':').map(Number);
+    if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+    return hh * 60 + mm;
+}
+
+function minutosAHoraIso(totalMin) {
+    const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+    const mm = String(totalMin % 60).padStart(2, '0');
+    return `${hh}:${mm}:00`;
+}
+
+function formatearHora12h(horaStr) {
+    const min = horaAMinutosAdmin(horaStr);
+    if (min === null) return horaStr || '';
+    const h24 = Math.floor(min / 60);
+    const mm = String(min % 60).padStart(2, '0');
+    const sufijo = h24 >= 12 ? 'p. m.' : 'a. m.';
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${String(h12).padStart(2, '0')}:${mm} ${sufijo}`;
+}
+
+function actualizarFinJornadaMedico() {
+    const selInicio = document.getElementById('medJornadaInicio');
+    const selFin = document.getElementById('medJornadaFin');
+    if (!selInicio || !selFin) return;
+
+    const minIni = horaAMinutosAdmin(selInicio.value || '07:00:00');
+    if (minIni === null) return;
+
+    const finIso = minutosAHoraIso(minIni + 480); // +8 horas exactas
+    selFin.value = finIso;
+}
 
 // Cambia entre secciones del menú lateral y actualiza filtros o enfoca campos según corresponda
 function mostrarSeccion(seccionId, elementoMenu) {
     document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
     document.querySelectorAll('.sidebar .nav-link').forEach(link => link.classList.remove('active'));
 
-    document.getElementById('seccion-' + seccionId).classList.add('active');
-    elementoMenu.classList.add('active');
+    const seccionEl = document.getElementById('seccion-' + seccionId);
+    if (seccionEl) seccionEl.classList.add('active');
 
-    if (seccionId === 'agendas') {
+    if (elementoMenu) {
+        elementoMenu.classList.add('active');
+    }
+
+    if (seccionId === 'dashboard') {
+        if (typeof cargarDashboardPro === 'function') cargarDashboardPro();
+        if (typeof cargarPreferenciasHorariasDashboard === 'function') cargarPreferenciasHorariasDashboard();
+        if (typeof cargarMedicoMasSolicitadoDashboard === 'function') cargarMedicoMasSolicitadoDashboard();
+        if (typeof cargarCitasRecientes === 'function') cargarCitasRecientes();
+    } else if (seccionId === 'agendas') {
         actualizarFiltrosAgendas();
     } else if (seccionId === 'usuarios') {
+        if (typeof cargarPacientesAdmin === 'function') cargarPacientesAdmin();
         const primerInput = document.getElementById('adminRegNombres');
         if (primerInput) {
             primerInput.focus();
@@ -33,6 +100,16 @@ async function cargarDatosIniciales() {
 
         const selectHospEspecialidades = document.getElementById('selectHospitalAdmin');
         const selectHospAgendas = document.getElementById('filtroHospitalAgendas');
+        const selectGlobalHosp = document.getElementById('filtroGlobalHospital');
+        if (selectGlobalHosp) {
+            selectGlobalHosp.innerHTML = `<option value="TODAS">Todos los hospitales (${hospitalesAdmin.length} sedes)</option>`;
+            hospitalesAdmin.forEach(h => {
+                const optG = document.createElement('option');
+                optG.value = h.id;
+                optG.textContent = h.nombre;
+                selectGlobalHosp.appendChild(optG);
+            });
+        }
 
         selectHospEspecialidades.innerHTML = '';
         selectHospAgendas.innerHTML = '';
@@ -60,6 +137,7 @@ async function cargarDatosIniciales() {
     } catch (err) {
         console.error("Error al cargar hospitales:", err);
     }
+
 }
 
 // Lista todas las especialidades (habilitadas o deshabilitadas) del hospital elegido en la tabla de administración
@@ -141,7 +219,7 @@ async function actualizarFiltrosAgendas() {
 
         espUnicas.forEach(esp => {
             const opt = document.createElement('option');
-            opt.value = esp.id; // ID real de la especialidad
+            opt.value = esp.id;
             opt.textContent = esp.nombre;
             selectEsp.appendChild(opt);
         });
@@ -199,7 +277,7 @@ async function cargarMedicosAgendas(hospId, espId = '') {
             const nombreMedico = item.medico_nombre || item.nombre_medico || "Dr(a). Asignado";
             const nombreEsp = item.especialidad_name;
             const espIdReal = item.especialidad_id;
-            const medicoIdReal = item.medico_id || item.id; // 👉 Capturamos el ID real del médico
+            const medicoIdReal = item.medico_id || item.id;
             const cmpText = item.cmp ? `CMP: ${item.cmp}` : 'Personal autorizado MINSA';
 
             const key = `${nombreMedico}-${espIdReal}`;
@@ -245,8 +323,8 @@ async function cargarMedicosAgendas(hospId, espId = '') {
             btn.addEventListener('click', function () {
                 const nombre = this.getAttribute('data-nombre');
                 const hospital = this.getAttribute('data-hosp');
-                const medicoIdR = this.getAttribute('data-medicoid'); // 👉 Obtenemos el ID del médico
-                abrirGestionHorarios(nombre, hospital, medicoIdR);     // 👉 Pasamos el ID correcto
+                const medicoIdR = this.getAttribute('data-medicoid');
+                abrirGestionHorarios(nombre, hospital, medicoIdR);
             });
         });
 
@@ -310,6 +388,7 @@ async function abrirGestionHorarios(nombreMedico, hospId, medicoId) {
         tbodyModal.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Error al conectar con la base de datos.</td></tr>';
     }
 }
+
 // Guarda el turno y el botón elegidos y abre el modal para confirmar su desactivación
 function eliminarTurno(id, btnElement) {
     turnoAEliminar = id;
@@ -371,7 +450,6 @@ async function alternarEstado(btn, especialidadId) {
         });
         const data = await res.json();
 
-        // Verificamos si la respuesta fue exitosa sin importar si viene como true o si el servidor respondió bien
         if (res.ok) {
             if (nuevoEstadoTexto === 'Habilitado') {
                 badge.className = 'badge bg-success px-3 py-2 estado-badge';
@@ -406,18 +484,22 @@ function abrirModalNuevoMedico() {
     document.getElementById('medApellidos').value = '';
     document.getElementById('medEsp').innerHTML = '<option value="">Seleccione primero un hospital...</option>';
 
-    // Limpiar los nuevos campos si existen en el HTML
     const elCmp = document.getElementById('inputCmpMedico');
     const elRne = document.getElementById('inputRneMedico');
     const elExp = document.getElementById('inputExperienciaMedico');
     const elForm = document.getElementById('inputFormacionMedico');
     const elIdiomas = document.getElementById('inputIdiomasMedico');
+    const elJIni = document.getElementById('medJornadaInicio');
 
     if (elCmp) elCmp.value = '';
     if (elRne) elRne.value = '';
     if (elExp) elExp.value = '';
     if (elForm) elForm.value = '';
     if (elIdiomas) elIdiomas.value = 'Español';
+    if (elJIni) {
+        elJIni.value = '07:00:00';
+        actualizarFinJornadaMedico();
+    }
 
     const modal = new bootstrap.Modal(document.getElementById('modalNuevoMedico'));
     modal.show();
@@ -436,6 +518,8 @@ async function guardarMedicoUnico() {
     const anios_experiencia = expRaw !== undefined && expRaw !== '' ? Number(expRaw) : 0;
     const formacion = document.getElementById('inputFormacionMedico')?.value.trim() || null;
     const idiomas = document.getElementById('inputIdiomasMedico')?.value.trim() || 'Español';
+    const jornada_inicio = document.getElementById('medJornadaInicio')?.value || '07:00:00';
+    const jornada_fin = document.getElementById('medJornadaFin')?.value || '15:00:00';
 
     if (!establecimiento_id || !especialidad_id || !nombres || !apellidos) {
         mostrarToast("Por favor, complete todos los campos obligatorios.", "danger");
@@ -455,7 +539,9 @@ async function guardarMedicoUnico() {
                 rne,
                 anios_experiencia,
                 formacion,
-                idiomas
+                idiomas,
+                jornada_inicio,
+                jornada_fin
             })
         });
         const data = await res.json();
@@ -483,11 +569,20 @@ function abrirModalNuevoHorario() {
         selectHosp.innerHTML += `<option value="${h.id}">${h.nombre}</option>`;
     });
 
-    document.getElementById('horFecha').value = '';
-    document.getElementById('horInicio').value = '';
-    document.getElementById('horFin').value = '';
+    const inputFecha = document.getElementById('horFecha');
+    const hoyPeru = obtenerHoyPeruIso();
+    inputFecha.min = hoyPeru;
+    inputFecha.value = hoyPeru;
+
     document.getElementById('horEsp').innerHTML = '<option value="">Seleccione primero un hospital...</option>';
     document.getElementById('horMedicoId').innerHTML = '<option value="">Seleccione primero una especialidad...</option>';
+    document.getElementById('horInicio').innerHTML = '<option value="">Seleccione primero un médico...</option>';
+    document.getElementById('horFin').innerHTML = '<option value="">Automática (+45 min)</option>';
+
+    const ayudaEl = document.getElementById('lblAyudaJornadaMedico');
+    if (ayudaEl) {
+        ayudaEl.textContent = 'Seleccione un médico para ver su jornada y bloques de 45 min (+15 min libres).';
+    }
 
     new bootstrap.Modal(document.getElementById('modalNuevoHorario')).show();
 }
@@ -497,6 +592,8 @@ async function cargarMedicosPorEspecialidad(espId) {
     const hospId = document.getElementById('horHosp').value;
     const selectMed = document.getElementById('horMedicoId');
     selectMed.innerHTML = '<option value="">Cargando médicos...</option>';
+    document.getElementById('horInicio').innerHTML = '<option value="">Seleccione primero un médico...</option>';
+    document.getElementById('horFin').innerHTML = '<option value="">Automática (+45 min)</option>';
 
     if (!espId || !hospId) {
         selectMed.innerHTML = '<option value="">Seleccione primero una especialidad...</option>';
@@ -515,12 +612,72 @@ async function cargarMedicosPorEspecialidad(espId) {
         }
 
         medicos.forEach(m => {
-            selectMed.innerHTML += `<option value="${m.id}">${m.nombre_completo}</option>`;
+            const jIni = normalizarHoraAdmin(m.jornada_inicio || '07:00:00');
+            const jFin = normalizarHoraAdmin(m.jornada_fin || '15:00:00');
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = `${m.nombre_completo} (${formatearHora12h(jIni)} - ${formatearHora12h(jFin)})`;
+            opt.dataset.jornadaInicio = jIni;
+            opt.dataset.jornadaFin = jFin;
+            selectMed.appendChild(opt);
         });
     } catch (err) {
         console.error("Error al cargar médicos:", err);
         selectMed.innerHTML = '<option value="">Error al cargar médicos</option>';
     }
+}
+
+// Genera los bloques de 45 min (+15 min libres) permitidos dentro de la jornada del médico
+function actualizarBloquesPorMedicoSeleccionado() {
+    const selectMed = document.getElementById('horMedicoId');
+    const selectInicio = document.getElementById('horInicio');
+    const selectFin = document.getElementById('horFin');
+    const ayudaEl = document.getElementById('lblAyudaJornadaMedico');
+
+    const optSeleccionado = selectMed?.selectedOptions?.[0];
+    if (!optSeleccionado || !optSeleccionado.value) {
+        selectInicio.innerHTML = '<option value="">Seleccione primero un médico...</option>';
+        selectFin.innerHTML = '<option value="">Automática (+45 min)</option>';
+        if (ayudaEl) {
+            ayudaEl.textContent = 'Seleccione un médico para ver su jornada y bloques de 45 min (+15 min libres).';
+        }
+        return;
+    }
+
+    const jIniMin = horaAMinutosAdmin(optSeleccionado.dataset.jornadaInicio || '07:00:00');
+    const jFinMin = horaAMinutosAdmin(optSeleccionado.dataset.jornadaFin || '15:00:00');
+
+    if (ayudaEl) {
+        ayudaEl.textContent = `Jornada asignada: ${formatearHora12h(minutosAHoraIso(jIniMin))} a ${formatearHora12h(minutosAHoraIso(jFinMin))} · Bloques de 45 min (+15 min libres).`;
+    }
+
+    selectInicio.innerHTML = '<option value="">Seleccione hora de inicio...</option>';
+    // Avanza de 60 en 60 minutos (45 min de cita + 15 min libres) mientras el bloque de 45 min quepa en la jornada
+    for (let inicioMin = jIniMin; inicioMin + 45 <= jFinMin; inicioMin += 60) {
+        const inicioIso = minutosAHoraIso(inicioMin);
+        const finIso = minutosAHoraIso(inicioMin + 45);
+        const opt = document.createElement('option');
+        opt.value = inicioIso;
+        opt.textContent = `${formatearHora12h(inicioIso)} (hasta ${formatearHora12h(finIso)})`;
+        selectInicio.appendChild(opt);
+    }
+
+    selectFin.innerHTML = '<option value="">Automática (+45 min)</option>';
+}
+
+// Sincroniza automáticamente la hora de fin (+45 min) al elegir la hora de inicio
+function sincronizarHoraFinBloque45() {
+    const inicioVal = document.getElementById('horInicio').value;
+    const selectFin = document.getElementById('horFin');
+    const minIni = horaAMinutosAdmin(inicioVal);
+
+    if (minIni === null) {
+        selectFin.innerHTML = '<option value="">Automática (+45 min)</option>';
+        return;
+    }
+
+    const finIso = minutosAHoraIso(minIni + 45);
+    selectFin.innerHTML = `<option value="${finIso}" selected>${formatearHora12h(finIso)}</option>`;
 }
 
 // Envía el nuevo horario del médico al backend y actualiza la tabla de agendas
@@ -542,13 +699,15 @@ async function guardarHorarioUnico() {
             body: JSON.stringify({ medico_id, fecha, hora_inicio, hora_fin })
         });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok && data.success) {
             mostrarToast("¡Horario asignado al médico con éxito!", "success");
 
             bootstrap.Modal.getInstance(document.getElementById('modalNuevoHorario')).hide();
             const hActual = document.getElementById('filtroHospitalAgendas').value;
             const espActual = document.getElementById('filtroEspecialidadAgendas').value;
             if (hActual) cargarMedicosAgendas(hActual, espActual);
+        } else {
+            mostrarToast(data.error || "No se pudo asignar el horario.", "danger");
         }
     } catch (err) {
         console.error(err);
@@ -580,20 +739,20 @@ async function cargarMetricasDashboard() {
 // Carga las últimas citas registradas en la tabla de actividad reciente del dashboard
 async function cargarCitasRecientes() {
     try {
-        const res = await fetch(`${API_URL}/api/admin/citas-recientes`);
+        const res = await fetch(`${API_URL}/api/admin/citas-recientes${obtenerFiltrosGlobalesDashboard()}`);
         const citas = await res.json();
         const tbody = document.getElementById('tablaCitasRecientesBody');
+        if (!tbody) return;
         tbody.innerHTML = '';
 
         if (!citas || citas.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No hay reservas recientes en el sistema.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3">No hay reservas recientes en el sistema.</td></tr>`;
             return;
         }
 
         citas.forEach(c => {
             tbody.innerHTML += `
                 <tr>
-                    
                     <td>${c.paciente_nombre}</td>
                     <td>${c.especialidad_name}</td>
                     <td>${c.establecimiento_name}</td>
@@ -606,15 +765,13 @@ async function cargarCitasRecientes() {
     }
 }
 
-// Muestra un toast de éxito con el texto indicado durante 3 segundos
 function mostrarMensajeBonito(texto) {
     document.getElementById('toastMensaje').textContent = texto;
     const toastEl = document.getElementById('toastExito');
-    const toast = new bootstrap.Toast(toastEl, { delay: 3000 }); // Se oculta solo en 3 segundos
+    const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
     toast.show();
 }
 
-// Muestra un toast configurable con mensaje y color según el tipo ('success', 'danger', etc.)
 function mostrarToast(mensaje, tipo = 'success') {
     const toastMensaje = document.getElementById('toastMensaje');
     const toastEl = document.getElementById('toastExito');
@@ -626,8 +783,6 @@ function mostrarToast(mensaje, tipo = 'success') {
     toast.show();
 }
 
-// Dibuja el gráfico circular de atenciones por especialidad usando Chart.js
-// Dibuja el gráfico circular de especialidad con mayor demanda
 async function cargarGraficoEspecialidades() {
     try {
         const res = await fetch(`${API_URL}/api/admin/grafico-especialidades`);
@@ -666,13 +821,10 @@ async function cargarGraficoEspecialidades() {
     }
 }
 
-// Carga las tarjetas analíticas y actualiza barras (hospital con más atención) + dona (especialidad más demandada)
 async function cargarDashboardPro() {
     try {
-        const res = await fetch(`${API_URL}/api/admin/dashboard-completo`);
-        const data = await res.json();
+        const res = await fetch(`${API_URL}/api/admin/dashboard-completo${obtenerFiltrosGlobalesDashboard()}`); const data = await res.json();
 
-        // 1. Actualizar Tarjetas
         document.getElementById('statProg').innerText = data.tarjetas.programadas;
         document.getElementById('statProgSub').innerText = `${data.tarjetas.activas} cita(s) activa(s) en este momento.`;
 
@@ -685,8 +837,6 @@ async function cargarDashboardPro() {
         document.getElementById('statInas').innerText = `${data.tarjetas.tasaInasistencia}%`;
         document.getElementById('statInasSub').innerText = `${data.tarjetas.inasistencias} inasistencia(s) registrada(s).`;
 
-        // 2. Gráfico de Barras: Hospital con más atención
-        // 2. Gráfico de Barras: Hospital con más atención
         const hospOrdenados = Array.isArray(data.porHospital)
             ? [...data.porHospital]
                 .map(h => ({
@@ -726,7 +876,6 @@ async function cargarDashboardPro() {
             });
         }
 
-        // 3. Gráfico Circular: Especialidad con mayor demanda
         const espOrdenadas = Array.isArray(data.porEspecialidad)
             ? [...data.porEspecialidad]
                 .map(e => ({
@@ -764,9 +913,8 @@ async function cargarDashboardPro() {
     }
 }
 
-// Registra un nuevo usuario desde el formulario de administración y limpia los campos al terminar
 async function registrarUsuarioAdmin(e) {
-    e.preventDefault(); // <--- Esto evita que la página se recargue
+    e.preventDefault();
 
     const nombres = document.getElementById('adminRegNombres').value.trim();
     const dni = document.getElementById('adminRegDni').value.trim();
@@ -785,16 +933,18 @@ async function registrarUsuarioAdmin(e) {
         if (res.ok && data.success) {
             mostrarAlertaModal("¡Registro Exitoso!", "El usuario ha sido registrado correctamente en el sistema.", false);
             document.getElementById('formAdminRegistro').reset();
+            if (typeof cargarPacientesAdmin === 'function') {
+                await cargarPacientesAdmin();
+            }
         } else {
             mostrarAlertaModal("Error", data.mensaje || "No se pudo registrar el usuario.", true);
         }
     } catch (err) {
         console.error(err);
-        alert('Error de conexión con el servidor.');
+        mostrarAlertaModal("Error", "Error de conexión con el servidor.", true);
     }
 }
 
-// Abre un modal de alerta con título, mensaje e ícono según sea éxito o error
 function mostrarAlertaModal(titulo, mensaje, esError = true) {
     document.getElementById('tituloAlertaModal').innerText = titulo;
     document.getElementById('mensajeAlertaModal').innerText = mensaje;
@@ -812,7 +962,6 @@ function mostrarAlertaModal(titulo, mensaje, esError = true) {
     modalAlerta.show();
 }
 
-// Llena el select de especialidades indicado según el hospital seleccionado en los modales
 async function cargarEspecialidadesSelect(hospId, selectDestinoId) {
     const selectEsp = document.getElementById(selectDestinoId);
     selectEsp.innerHTML = '<option value="">Cargando especialidades...</option>';
@@ -855,10 +1004,10 @@ async function cargarEspecialidadesSelect(hospId, selectDestinoId) {
     }
 }
 
-// Inicializa el dashboard, el cambio de filtro de hospital y la confirmación para eliminar turnos al cargar el DOM
 document.addEventListener('DOMContentLoaded', () => {
     cargarDashboardPro();
     cargarPreferenciasHorariasDashboard();
+    cargarMedicoMasSolicitadoDashboard();
 
     const filtroHosp = document.getElementById('filtroHospitalAgendas');
     if (filtroHosp) {
@@ -975,7 +1124,6 @@ window.filtrarTablaPreferenciasPaciente = function (claveTurno, btnEl) {
     renderTablaPreferenciasPacienteAdmin();
 };
 
-// Alias exacto que llama admin.html en los botones de Todos, Mañana, Tarde y Noche
 window.filtrarDetallePacienteTurno = function (turno, btnEl) {
     window.filtrarTablaPreferenciasPaciente(turno, btnEl);
 };
@@ -1034,13 +1182,11 @@ function renderTablaPreferenciasPacienteAdmin() {
 
 async function cargarPreferenciasHorariasDashboard() {
     try {
-        const res = await fetch(`${API_URL}/api/dashboard/preferencias-horarias`);
-        const data = await res.json();
+        const res = await fetch(`${API_URL}/api/dashboard/preferencias-horarias${obtenerFiltrosGlobalesDashboard()}`); const data = await res.json();
 
         const resumen = Array.isArray(data.resumenPorTurno) ? data.resumenPorTurno : [];
         const detalle = Array.isArray(data.detallePorPaciente) ? data.detallePorPaciente : [];
 
-        // 1. Mapear datos para Mañana, Tarde y Noche
         const mapaTurnos = {
             manana: { confirmadas: 0, sinCupo: 0, total: 0 },
             tarde: { confirmadas: 0, sinCupo: 0, total: 0 },
@@ -1057,7 +1203,6 @@ async function cargarPreferenciasHorariasDashboard() {
             mapaTurnos[clave].total = conf + sinCupo;
         });
 
-        // 2. Actualizar las 3 mini-tarjetas
         const idsMiniTarjetas = {
             manana: { total: 'prefTotalManana', sub: 'prefSubManana' },
             tarde: { total: 'prefTotalTarde', sub: 'prefSubTarde' },
@@ -1072,7 +1217,6 @@ async function cargarPreferenciasHorariasDashboard() {
             if (elSub) elSub.textContent = `${d.confirmadas} conf. · ${d.sinCupo} sin cupo`;
         });
 
-        // 3. Badge de rango más solicitado con porcentaje
         const badgeTop = document.getElementById('badgeRangoMasSolicitado');
         if (badgeTop) {
             const totalGeneral = mapaTurnos.manana.total + mapaTurnos.tarde.total + mapaTurnos.noche.total;
@@ -1088,7 +1232,6 @@ async function cargarPreferenciasHorariasDashboard() {
             }
         }
 
-        // 4. Gráfico con rangos horarios en el eje X
         const ctxPref = document.getElementById('graficoPreferenciasHorarias')?.getContext('2d');
         if (ctxPref) {
             if (window.miGraficoPreferencias) {
@@ -1149,10 +1292,478 @@ async function cargarPreferenciasHorariasDashboard() {
             });
         }
 
-        // 5. Guardar detalle y pintar tabla filtrable
         cacheDetallePreferenciasAdmin = detalle;
         renderTablaPreferenciasPacienteAdmin();
     } catch (err) {
         console.error('Error al cargar preferencias horarias en el dashboard:', err);
     }
 }
+
+// =========================================================================
+// MÉDICO MÁS SOLICITADO (DASHBOARD ADMIN)
+// =========================================================================
+let cacheRankingMedicosAdmin = [];
+let filtroEspecialidadRankingAdmin = 'TODAS';
+
+function obtenerInicialesMedicoAdmin(nombre = '') {
+    const limpio = String(nombre).replace(/^(Dr\.|Dra\.|Dr\(a\)\.)\s*/i, '').trim();
+    if (!limpio) return 'MD';
+    const partes = limpio.split(/\s+/).filter(Boolean);
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function normalizarItemsMedicoAdmin(rawList = []) {
+    const mapa = new Map();
+
+    rawList.forEach((item) => {
+        const nombre = (
+            item.medico_nombre ||
+            item.nombre_medico ||
+            item.medico ||
+            item.nombre_completo ||
+            'Médico sin asignar'
+        ).trim();
+
+        const especialidad = (
+            item.especialidad_nombre ||
+            item.especialidad_name ||
+            item.especialidad ||
+            'General'
+        ).trim();
+
+        const hospital = (
+            item.establecimiento_nombre ||
+            item.establecimiento_name ||
+            item.hospital_nombre ||
+            item.hospital ||
+            'Establecimiento MINSA'
+        ).trim();
+
+        const cmp = item.cmp || item.codigo_cmp || '-';
+        const rne = item.rne || item.codigo_rne || '-';
+
+        const solicitudes = Number(
+            item.total_solicitudes ??
+            item.solicitudes ??
+            item.total_citas ??
+            item.total ??
+            1
+        ) || 0;
+
+        const confirmadas = Number(
+            item.citas_confirmadas ??
+            item.confirmadas ??
+            item.atendidas ??
+            (String(item.estado || '').toUpperCase().includes('CONFIRM') ||
+                String(item.estado || '').toUpperCase().includes('RESERV') ||
+                String(item.estado || '').toUpperCase().includes('ATEND') ? 1 : 0)
+        ) || 0;
+
+        const otras = Number(
+            item.sin_cupo ??
+            item.sinCupo ??
+            item.canceladas ??
+            item.no_confirmadas ??
+            Math.max(0, solicitudes - confirmadas)
+        ) || 0;
+
+        const key = `${nombre.toLowerCase()}|${especialidad.toLowerCase()}|${hospital.toLowerCase()}`;
+
+        if (!mapa.has(key)) {
+            mapa.set(key, {
+                nombre,
+                iniciales: obtenerInicialesMedicoAdmin(nombre),
+                especialidad,
+                hospital,
+                cmp,
+                rne,
+                solicitudes: 0,
+                confirmadas: 0,
+                otras: 0
+            });
+        }
+
+        const actual = mapa.get(key);
+        // Si viene un agregado ya sumado por médico, tomamos el mayor o acumulamos según el campo
+        if (item.total_solicitudes !== undefined || item.solicitudes !== undefined || item.total_citas !== undefined) {
+            actual.solicitudes += solicitudes;
+            actual.confirmadas += confirmadas;
+            actual.otras += otras;
+        } else {
+            actual.solicitudes += 1;
+            if (confirmadas > 0) actual.confirmadas += 1;
+            else actual.otras += 1;
+        }
+    });
+
+    return Array.from(mapa.values()).sort((a, b) => b.solicitudes - a.solicitudes);
+}
+
+function renderChipsEspecialidadRanking(listaCompleta) {
+    const contChips = document.getElementById('filtrosEspecialidadRanking');
+    if (!contChips) return;
+
+    const especialidadesUnicas = [...new Set(
+        listaCompleta.map(m => m.especialidad).filter(Boolean)
+    )];
+
+    let html = `
+        <button type="button"
+            class="btn btn-sm ${filtroEspecialidadRankingAdmin === 'TODAS' ? 'btn-primary active' : 'btn-outline-primary'} rounded-pill px-3 fw-semibold"
+            onclick="filtrarRankingMedicos('TODAS', this)">
+            Todas las especialidades
+        </button>
+    `;
+
+    especialidadesUnicas.forEach((esp) => {
+        const activa = filtroEspecialidadRankingAdmin === esp;
+        const espEscapada = esp.replace(/'/g, "\\'");
+        html += `
+            <button type="button"
+                class="btn btn-sm ${activa ? 'btn-primary active' : 'btn-outline-primary'} rounded-pill px-3 fw-semibold"
+                onclick="filtrarRankingMedicos('${espEscapada}', this)">
+                ${esp}
+            </button>
+        `;
+    });
+
+    contChips.innerHTML = html;
+}
+
+window.filtrarRankingMedicos = function (especialidad, btnEl) {
+    filtroEspecialidadRankingAdmin = especialidad || 'TODAS';
+
+    document.querySelectorAll('#filtrosEspecialidadRanking button').forEach((b) => {
+        b.classList.remove('btn-primary', 'active');
+        b.classList.add('btn-outline-primary');
+    });
+
+    if (btnEl) {
+        btnEl.classList.remove('btn-outline-primary');
+        btnEl.classList.add('btn-primary', 'active');
+    }
+
+    const filtrados = filtroEspecialidadRankingAdmin === 'TODAS'
+        ? cacheRankingMedicosAdmin
+        : cacheRankingMedicosAdmin.filter(m => m.especialidad === filtroEspecialidadRankingAdmin);
+
+    renderBloqueMedicoMasSolicitado(filtrados);
+};
+
+function renderBloqueMedicoMasSolicitado(items) {
+    const badgeTop = document.getElementById('badgeMedicoMasSolicitado');
+    const avatarEl = document.getElementById('liderMedicoAvatar');
+    const nombreEl = document.getElementById('liderMedicoNombre');
+    const detalleEl = document.getElementById('liderMedicoDetalle');
+    const cmpEl = document.getElementById('liderMedicoCmp');
+    const totalEl = document.getElementById('liderMedicoTotal');
+    const confEl = document.getElementById('liderMedicoConf');
+    const pctEl = document.getElementById('liderMedicoPct');
+    const otrasEl = document.getElementById('liderMedicoOtras');
+    const segundoInfoEl = document.getElementById('segundoLugarMedicoInfo');
+    const segundoCitasEl = document.getElementById('segundoLugarMedicoCitas');
+    const listaEl = document.getElementById('listaRankingMedicos');
+
+    if (!items || items.length === 0) {
+        if (badgeTop) badgeTop.innerHTML = `<i class="fa-solid fa-trophy text-warning me-1"></i>Más solicitado: Sin datos`;
+        if (avatarEl) avatarEl.textContent = '--';
+        if (nombreEl) nombreEl.textContent = 'Sin registros';
+        if (detalleEl) detalleEl.textContent = 'No hay citas registradas para este filtro';
+        if (cmpEl) cmpEl.innerHTML = `<i class="fa-solid fa-id-card-clip text-primary me-1"></i>CMP - · RNE -`;
+        if (totalEl) totalEl.textContent = '0';
+        if (confEl) confEl.textContent = '0 confirmadas';
+        if (pctEl) pctEl.textContent = '0.0%';
+        if (otrasEl) otrasEl.textContent = '0';
+        if (segundoInfoEl) segundoInfoEl.innerHTML = `<i class="fa-solid fa-medal text-warning me-1"></i>2.º lugar: -`;
+        if (segundoCitasEl) segundoCitasEl.textContent = '0 citas';
+        if (listaEl) {
+            listaEl.innerHTML = `<div class="text-center text-muted py-4">No hay médicos con solicitudes para mostrar.</div>`;
+        }
+        return;
+    }
+
+    const lider = items[0];
+    const totalGrupo = items.reduce((acc, m) => acc + (Number(m.solicitudes) || 0), 0);
+    const pct = totalGrupo > 0 ? ((lider.solicitudes / totalGrupo) * 100).toFixed(1) : '0.0';
+
+    if (badgeTop) {
+        badgeTop.innerHTML = `<i class="fa-solid fa-trophy text-warning me-1"></i>Más solicitado: ${lider.nombre} (${lider.solicitudes})`;
+    }
+    if (avatarEl) avatarEl.textContent = lider.iniciales;
+    if (nombreEl) nombreEl.textContent = lider.nombre;
+    if (detalleEl) detalleEl.textContent = `${lider.especialidad} · ${lider.hospital}`;
+    if (cmpEl) cmpEl.innerHTML = `<i class="fa-solid fa-id-card-clip text-primary me-1"></i>CMP ${lider.cmp} · RNE ${lider.rne}`;
+    if (totalEl) totalEl.textContent = lider.solicitudes;
+    if (confEl) confEl.textContent = `${lider.confirmadas} confirmadas`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (otrasEl) otrasEl.textContent = lider.otras;
+
+    if (segundoInfoEl && segundoCitasEl) {
+        if (items.length > 1) {
+            const seg = items[1];
+            segundoInfoEl.innerHTML = `<i class="fa-solid fa-medal text-warning me-1"></i>2.º lugar: <strong>${seg.nombre}</strong> (${seg.especialidad})`;
+            segundoCitasEl.textContent = `${seg.solicitudes} citas`;
+        } else {
+            segundoInfoEl.innerHTML = `<i class="fa-solid fa-circle-info text-primary me-1"></i>Único médico en este filtro`;
+            segundoCitasEl.textContent = '';
+        }
+    }
+
+    if (listaEl) {
+        listaEl.innerHTML = items.slice(0, 8).map((m, idx) => {
+            const esLider = idx === 0;
+            return `
+                <div class="border ${esLider ? 'border-primary bg-primary-subtle bg-opacity-25' : 'border-light bg-white'} rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0 ${esLider ? 'text-white' : 'bg-light text-dark'}"
+                            style="width: 40px; height: 40px; background-color: ${esLider ? '#003B6F' : ''}; font-size: 0.85rem;">
+                            ${m.iniciales}
+                        </div>
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="fw-bold text-dark small">${m.nombre}</span>
+                                ${esLider ? '<span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.7rem;">Más solicitado</span>' : ''}
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">${m.especialidad} · ${m.hospital}</div>
+                        </div>
+                    </div>
+                    <div class="text-sm-end">
+                        <div class="fw-bold small" style="color: #003B6F;">${m.solicitudes} citas</div>
+                        <div class="text-success fw-semibold" style="font-size: 0.75rem;">${m.confirmadas} confirmadas</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+async function cargarMedicoMasSolicitadoDashboard() {
+    try {
+        const qs = obtenerFiltrosGlobalesDashboard();
+        let rawList = [];
+
+        // 1. Intenta endpoint dedicado si existe en tu backend
+        try {
+            const resDed = await fetch(`${API_URL}/api/admin/medico-mas-solicitado${qs}`);
+            if (resDed.ok) {
+                const dataDed = await resDed.json();
+                if (Array.isArray(dataDed)) rawList = dataDed;
+                else if (Array.isArray(dataDed.ranking)) rawList = dataDed.ranking;
+                else if (Array.isArray(dataDed.medicos)) rawList = dataDed.medicos;
+            }
+        } catch (_) {
+            // Si aún no existe el endpoint dedicado, usamos fallback
+        }
+
+        // 2. Fallback con citas recientes si el endpoint dedicado no devuelve lista
+        if (rawList.length === 0) {
+            const resCitas = await fetch(`${API_URL}/api/admin/citas-recientes${qs}`);
+            if (resCitas.ok) {
+                const citas = await resCitas.json();
+                if (Array.isArray(citas)) rawList = citas;
+            }
+        }
+
+        cacheRankingMedicosAdmin = normalizarItemsMedicoAdmin(rawList);
+        renderChipsEspecialidadRanking(cacheRankingMedicosAdmin);
+
+        const listaFiltrada = filtroEspecialidadRankingAdmin === 'TODAS'
+            ? cacheRankingMedicosAdmin
+            : cacheRankingMedicosAdmin.filter(m => m.especialidad === filtroEspecialidadRankingAdmin);
+
+        renderBloqueMedicoMasSolicitado(listaFiltrada);
+    } catch (err) {
+        console.error('Error al cargar Médico Más Solicitado:', err);
+        renderBloqueMedicoMasSolicitado([]);
+    }
+}
+function obtenerFiltrosGlobalesDashboard() {
+    const hospVal = document.getElementById('filtroGlobalHospital')?.value || 'TODAS';
+    const diasVal = document.getElementById('filtroGlobalPeriodo')?.value || '30';
+    const params = new URLSearchParams();
+    if (hospVal && hospVal !== 'TODAS') params.set('establecimientoId', hospVal);
+    if (diasVal && diasVal !== 'TODO') params.set('dias', diasVal);
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+}
+
+window.aplicarFiltrosGlobalesDashboard = function () {
+    if (typeof cargarDashboardPro === 'function') cargarDashboardPro();
+    if (typeof cargarPreferenciasHorariasDashboard === 'function') cargarPreferenciasHorariasDashboard();
+    if (typeof cargarMedicoMasSolicitadoDashboard === 'function') cargarMedicoMasSolicitadoDashboard();
+    if (typeof cargarCitasRecientes === 'function') cargarCitasRecientes();
+};
+
+let listaPacientesAdmin = [];
+let modalEditarPacienteAdminInst = null;
+
+function getBaseUrlPacientesAdmin() {
+    if (typeof API_URL !== 'undefined' && API_URL) {
+        const limpio = String(API_URL).replace(/\/+$/, '');
+        return limpio.endsWith('/api') ? limpio : `${limpio}/api`;
+    }
+    if (typeof BASE_URL !== 'undefined' && BASE_URL) {
+        const limpio = String(BASE_URL).replace(/\/+$/, '');
+        return limpio.endsWith('/api') ? limpio : `${limpio}/api`;
+    }
+    return '/api';
+}
+
+async function cargarPacientesAdmin() {
+    const tbody = document.getElementById('tablaPacientesAdminBody');
+    if (!tbody) return;
+
+    const base = getBaseUrlPacientesAdmin();
+    try {
+        let res = await fetch(`${base}/admin/pacientes`);
+        if (res.status === 404 && base !== '/api') {
+            res = await fetch(`/api/admin/pacientes`);
+        }
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.mensaje || `HTTP ${res.status}`);
+        }
+        listaPacientesAdmin = Array.isArray(data.pacientes) ? data.pacientes : [];
+        renderizarTablaPacientesAdmin();
+    } catch (err) {
+        console.error('Error al cargar pacientes:', err);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center text-danger py-4">No se pudo cargar la lista de pacientes.</td>
+            </tr>`;
+    }
+}
+
+function renderizarTablaPacientesAdmin() {
+    const tbody = document.getElementById('tablaPacientesAdminBody');
+    if (!tbody) return;
+
+    const texto = String(document.getElementById('buscarPacienteAdmin')?.value || '')
+        .toLowerCase()
+        .trim();
+
+    const filtrados = listaPacientesAdmin.filter((p) => {
+        if (!texto) return true;
+        const full = `${p.nombres || ''} ${p.apellidos || ''}`.toLowerCase();
+        return (
+            full.includes(texto) ||
+            String(p.dni || '').toLowerCase().includes(texto) ||
+            String(p.correo || '').toLowerCase().includes(texto)
+        );
+    });
+
+    if (filtrados.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">No hay pacientes registrados.</td>
+            </tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtrados
+        .map(
+            (p) => `
+            <tr>
+                <td>${p.nombres || ''}</td>
+                <td>${p.apellidos || ''}</td>
+                <td><span class="badge bg-light text-dark border">${p.dni || ''}</span></td>
+                <td>${p.correo || ''}</td>
+                <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                        onclick="abrirModalEditarPacienteAdmin(${p.id})" title="Editar / Cambiar contraseña">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                        onclick="eliminarPacienteAdmin(${p.id})" title="Eliminar">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            </tr>`
+        )
+        .join('');
+}
+
+function abrirModalEditarPacienteAdmin(id) {
+    const pac = listaPacientesAdmin.find((x) => Number(x.id) === Number(id));
+    if (!pac) return;
+
+    document.getElementById('editPacId').value = pac.id;
+    document.getElementById('editPacNombres').value = pac.nombres || '';
+    document.getElementById('editPacApellidos').value = pac.apellidos || '';
+    document.getElementById('editPacDni').value = pac.dni || '';
+    document.getElementById('editPacCorreo').value = pac.correo || '';
+    document.getElementById('editPacPassword').value = '';
+
+    const el = document.getElementById('modalEditarPacienteAdmin');
+    if (el && typeof bootstrap !== 'undefined') {
+        modalEditarPacienteAdminInst = bootstrap.Modal.getOrCreateInstance(el);
+        modalEditarPacienteAdminInst.show();
+    }
+}
+
+async function guardarEdicionPacienteAdmin() {
+    const id = document.getElementById('editPacId').value;
+    const body = {
+        nombres: document.getElementById('editPacNombres').value.trim(),
+        apellidos: document.getElementById('editPacApellidos').value.trim(),
+        dni: document.getElementById('editPacDni').value.trim(),
+        correo: document.getElementById('editPacCorreo').value.trim(),
+        password: document.getElementById('editPacPassword').value.trim()
+    };
+
+    const base = getBaseUrlPacientesAdmin();
+    try {
+        let res = await fetch(`${base}/admin/pacientes/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (res.status === 404 && base !== '/api') {
+            res = await fetch(`/api/admin/pacientes/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            mostrarAlertaModal("Error", data.mensaje || "No se pudo guardar.", true);
+            return;
+        }
+        if (modalEditarPacienteAdminInst) modalEditarPacienteAdminInst.hide();
+        await cargarPacientesAdmin();
+        mostrarToast("¡Paciente actualizado con éxito!", "success");
+    } catch (err) {
+        console.error(err);
+        mostrarAlertaModal("Error", "Error al actualizar paciente.", true);
+    }
+}
+
+async function eliminarPacienteAdmin(id) {
+    if (!confirm('¿Eliminar este paciente?')) return;
+    const base = getBaseUrlPacientesAdmin();
+    try {
+        let res = await fetch(`${base}/admin/pacientes/${id}`, { method: 'DELETE' });
+        if (res.status === 404 && base !== '/api') {
+            res = await fetch(`/api/admin/pacientes/${id}`, { method: 'DELETE' });
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            mostrarAlertaModal("Error", data.mensaje || "No se pudo eliminar.", true);
+            return;
+        }
+        await cargarPacientesAdmin();
+        mostrarToast("¡Paciente eliminado con éxito!", "success");
+    } catch (err) {
+        console.error(err);
+        mostrarAlertaModal("Error", "Error al eliminar paciente.", true);
+    }
+}
+
+// Carga automática al abrir la pestaña Gestión de Usuarios o al cargar admin.html
+document.addEventListener('DOMContentLoaded', () => {
+    cargarPacientesAdmin();
+});
+window.filtrarPacientesAdmin = renderizarTablaPacientesAdmin;
+window.guardarCambiosPacienteAdmin = guardarEdicionPacienteAdmin;

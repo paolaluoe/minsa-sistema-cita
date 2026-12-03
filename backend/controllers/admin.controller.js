@@ -40,7 +40,10 @@ async function registrarHorario(req, res) {
         res.status(201).json({ success: true, mensaje: 'Horario agregado con éxito' });
     } catch (err) {
         console.error("Error al registrar horario:", err);
-        res.status(500).json({ error: err.message });
+        if (err.statusCode) {
+            return res.status(err.statusCode).json({ success: false, error: err.message });
+        }
+        res.status(500).json({ success: false, error: err.message });
     }
 }
 
@@ -50,7 +53,9 @@ async function registrarMedico(req, res) {
         res.status(201).json({ success: true, mensaje: 'Médico registrado con éxito' });
     } catch (err) {
         console.error("Error al registrar médico:", err);
-        // Captura duplicados lanzados por las restricciones UNIQUE de MySQL
+        if (err.statusCode) {
+            return res.status(err.statusCode).json({ success: false, error: err.message });
+        }
         if (err.code === 'ER_DUP_ENTRY') {
             const detalle = err.message || '';
             if (detalle.includes('uq_medicos_cmp')) {
@@ -87,7 +92,7 @@ async function metricas(req, res) {
 
 async function citasRecientes(req, res) {
     try {
-        const rows = await adminService.obtenerCitasRecientes();
+        const rows = await adminService.obtenerCitasRecientes(req.query);
         res.json(rows);
     } catch (err) {
         console.error("Error al obtener citas recientes:", err);
@@ -137,7 +142,7 @@ async function graficoEspecialidades(req, res) {
 
 async function dashboardCompleto(req, res) {
     try {
-        const data = await adminService.obtenerDashboardCompleto();
+        const data = await adminService.obtenerDashboardCompleto(req.query);
         res.json(data);
     } catch (err) {
         console.error("Error en dashboard completo:", err);
@@ -145,14 +150,72 @@ async function dashboardCompleto(req, res) {
     }
 }
 
-//HORARIO
 async function preferenciasHorarias(req, res) {
     try {
-        const data = await adminService.obtenerPreferenciasHorarias();
+        const data = await adminService.obtenerPreferenciasHorarias(req.query);
         res.json({ success: true, ...data });
     } catch (err) {
         console.error('Error al obtener preferencias horarias:', err);
         res.status(500).json({ error: err.message });
+    }
+}
+async function medicoMasSolicitado(req, res) {
+    try {
+        const data = await adminService.obtenerMedicoMasSolicitado(req.query);
+        res.json(data);
+    } catch (err) {
+        console.error('Error al obtener médico más solicitado:', err);
+        res.status(500).json({ error: err.message });
+    }
+}
+
+async function listarPacientesAdmin(req, res) {
+    try {
+        const pacientes = await adminService.obtenerPacientesAdmin();
+        res.json({ success: true, pacientes });
+    } catch (err) {
+        console.error('Error al listar pacientes en admin:', err);
+        res.status(500).json({ success: false, error: err.message });
+    }
+}
+
+async function editarPacienteAdmin(req, res) {
+    const { id } = req.params;
+    try {
+        const actualizado = await adminService.actualizarPacienteAdmin(id, req.body);
+        if (!actualizado) {
+            return res.status(404).json({ success: false, mensaje: 'Paciente no encontrado.' });
+        }
+        res.json({ success: true, mensaje: 'Paciente actualizado correctamente.' });
+    } catch (err) {
+        console.error('Error al editar paciente en admin:', err);
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({
+                success: false,
+                mensaje: 'El DNI o correo ya se encuentra registrado en otro usuario.'
+            });
+        }
+        res.status(500).json({ success: false, mensaje: 'Error al actualizar el paciente.' });
+    }
+}
+
+async function eliminarPacienteAdmin(req, res) {
+    const { id } = req.params;
+    try {
+        const resultado = await adminService.eliminarPacienteAdmin(id);
+        if (resultado.tieneCitas) {
+            return res.status(409).json({
+                success: false,
+                mensaje: 'No se puede eliminar el paciente porque tiene citas registradas.'
+            });
+        }
+        if (!resultado.eliminado) {
+            return res.status(404).json({ success: false, mensaje: 'Paciente no encontrado.' });
+        }
+        res.json({ success: true, mensaje: 'Paciente eliminado correctamente.' });
+    } catch (err) {
+        console.error('Error al eliminar paciente en admin:', err);
+        res.status(500).json({ success: false, mensaje: 'Error al eliminar el paciente.' });
     }
 }
 
@@ -168,6 +231,9 @@ module.exports = {
     horariosPorMedico,
     graficoEspecialidades,
     dashboardCompleto,
-    //HORARIO
-    preferenciasHorarias
+    preferenciasHorarias,
+    medicoMasSolicitado,
+    listarPacientesAdmin,
+    editarPacienteAdmin,
+    eliminarPacienteAdmin
 };

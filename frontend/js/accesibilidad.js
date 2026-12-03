@@ -13,6 +13,9 @@ function alternarAltoContraste() {
     const btn = document.getElementById('btnAltoContraste');
     if (btn) {
         btn.classList.toggle('activo', esContraste);
+        if (!esContraste) {
+            btn.blur();
+        }
     }
     localStorage.setItem('accesibilidadAltoContraste', esContraste ? 'true' : 'false');
 }
@@ -226,3 +229,4 @@ window.addEventListener('DOMContentLoaded', () => {
         aplicarNivelTextoGrande(1);
     }
 });
+

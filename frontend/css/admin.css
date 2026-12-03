@@ -54,3 +54,10 @@ body {
     background-color: #002B40;
     color: white;
 }
+.content-section {
+    display: none !important;
+}
+
+.content-section.active {
+    display: block !important;
+}

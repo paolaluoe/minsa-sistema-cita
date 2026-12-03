@@ -13,6 +13,7 @@ async function obtenerMedicosHorarios(hospId, espId) {
           AND m.especialidad_id = ?
           AND h.estado != 'Inactivo'
           AND (h.disponible = 1 OR h.disponible = TRUE)
+          AND TIMESTAMP(h.fecha, h.hora_inicio) >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 HOUR)
     `;
     const [rows] = await db.query(query, [hospId, espId]);
     return rows;
@@ -59,8 +60,10 @@ async function obtenerCitasPorUsuario(usuarioId) {
         INNER JOIN establecimientos est ON c.establecimiento_id = est.id
         INNER JOIN especialidades esp ON c.especialidad_id = esp.id
         INNER JOIN medicos m ON h.medico_id = m.id
-        WHERE c.usuario_id = ? AND c.estado != 'CANCELADA'
-        ORDER BY c.id DESC
+        WHERE c.usuario_id = ?
+          AND UPPER(TRIM(c.estado)) = 'RESERVADA'
+          AND TIMESTAMP(h.fecha, h.hora_fin) >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 HOUR)
+        ORDER BY h.fecha ASC, h.hora_inicio ASC
     `;
     const [rows] = await db.query(query, [usuarioId]);
     return rows;
@@ -79,8 +82,10 @@ async function obtenerCitasPorDni(dni) {
         INNER JOIN establecimientos est ON c.establecimiento_id = est.id
         INNER JOIN especialidades esp ON c.especialidad_id = esp.id
         INNER JOIN medicos m ON h.medico_id = m.id
-        WHERE u.dni = ? AND c.estado != 'CANCELADA'
-        ORDER BY c.id DESC
+        WHERE u.dni = ?
+          AND UPPER(TRIM(c.estado)) = 'RESERVADA'
+          AND TIMESTAMP(h.fecha, h.hora_fin) >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 HOUR)
+        ORDER BY h.fecha ASC, h.hora_inicio ASC
     `;
     const [rows] = await db.query(query, [dni]);
     return rows;
@@ -92,12 +97,18 @@ async function obtenerUsuarioIdPorDni(dni) {
 }
 // NUEVA VISTA PARA FLEXIBILDIAD//
 async function obtenerFiltrosDisponibles() {
+    const filtroDisponibleVigente = `
+        h.estado != 'Inactivo'
+        AND (h.disponible = 1 OR h.disponible = TRUE)
+        AND TIMESTAMP(h.fecha, h.hora_inicio) >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 HOUR)
+    `;
+
     const [especialidades] = await db.query(
         `SELECT DISTINCT e.id, e.nombre
          FROM especialidades e
          INNER JOIN medicos m ON m.especialidad_id = e.id
          INNER JOIN horarios_medicos h ON h.medico_id = m.id
-         WHERE h.estado != 'Inactivo' AND (h.disponible = 1 OR h.disponible = TRUE)
+         WHERE ${filtroDisponibleVigente}
          ORDER BY e.nombre ASC`
     );
 
@@ -106,7 +117,7 @@ async function obtenerFiltrosDisponibles() {
          FROM establecimientos est
          INNER JOIN medicos m ON m.establecimiento_id = est.id
          INNER JOIN horarios_medicos h ON h.medico_id = m.id
-         WHERE h.estado != 'Inactivo' AND (h.disponible = 1 OR h.disponible = TRUE)
+         WHERE ${filtroDisponibleVigente}
          ORDER BY est.nombre ASC`
     );
 
@@ -115,7 +126,7 @@ async function obtenerFiltrosDisponibles() {
                 m.especialidad_id, m.establecimiento_id
          FROM medicos m
          INNER JOIN horarios_medicos h ON h.medico_id = m.id
-         WHERE h.estado != 'Inactivo' AND (h.disponible = 1 OR h.disponible = TRUE)
+         WHERE ${filtroDisponibleVigente}
          ORDER BY nombre ASC`
     );
 
@@ -147,6 +158,7 @@ async function buscarDisponibilidadFlexible({ especialidad_id, establecimiento_i
         INNER JOIN establecimientos est ON m.establecimiento_id = est.id
         WHERE h.estado != 'Inactivo'
           AND (h.disponible = 1 OR h.disponible = TRUE)
+          AND TIMESTAMP(h.fecha, h.hora_inicio) >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 HOUR)
     `;
 
     const params = [];

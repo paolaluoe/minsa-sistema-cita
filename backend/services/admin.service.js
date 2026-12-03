@@ -1,5 +1,63 @@
 const db = require('../config/db');
 
+const MIN_JORNADA_MIN = 7 * 60;  // 07:00
+const MAX_JORNADA_MIN = 21 * 60; // 21:00
+const DURACION_JORNADA_MIN = 8 * 60; // 480 min (8 horas)
+const DURACION_BLOQUE_MIN = 45;     // 45 min de cita
+const DESCANSO_BLOQUE_MIN = 15;     // 15 min libres entre bloques
+
+function crearErrorValidacion(message, statusCode = 400) {
+    const err = new Error(message);
+    err.statusCode = statusCode;
+    return err;
+}
+
+function normalizarHora(horaStr) {
+    if (!horaStr || typeof horaStr !== 'string') return null;
+    const partes = horaStr.trim().split(':');
+    if (partes.length < 2) return null;
+    const hh = partes[0].padStart(2, '0');
+    const mm = partes[1].padStart(2, '0');
+    const ss = (partes[2] || '00').padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+}
+
+function horaAMinutos(horaStr) {
+    const norm = normalizarHora(horaStr);
+    if (!norm) return null;
+    const [hh, mm] = norm.split(':').map(Number);
+    if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+    return hh * 60 + mm;
+}
+
+function obtenerFechaHoyPeru() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Lima',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+}
+
+function validarJornadaOchoHoras(jornadaInicio, jornadaFin) {
+    const inicioNorm = normalizarHora(jornadaInicio);
+    const finNorm = normalizarHora(jornadaFin);
+    const minIni = horaAMinutos(inicioNorm);
+    const minFin = horaAMinutos(finNorm);
+
+    if (minIni === null || minFin === null) {
+        throw crearErrorValidacion('La jornada del médico debe tener hora de inicio y fin válidas.');
+    }
+    if (minIni < MIN_JORNADA_MIN || minFin > MAX_JORNADA_MIN) {
+        throw crearErrorValidacion('La jornada médica debe estar dentro del horario MINSA (07:00 a 21:00).');
+    }
+    if (minFin - minIni !== DURACION_JORNADA_MIN) {
+        throw crearErrorValidacion('La jornada laboral del médico debe ser exactamente de 8 horas.');
+    }
+
+    return { jornada_inicio: inicioNorm, jornada_fin: finNorm };
+}
+
 async function obtenerEspecialidadesAdmin(hospId) {
     const [rows] = await db.query(`
         SELECT e.id, e.nombre, e.descripcion, e.icono, ee.estado 
@@ -20,7 +78,7 @@ async function actualizarEstadoEspecialidad(hospId, espId, estado) {
 
 async function listarMedicosPorEspecialidad(hospId, espId) {
     const [rows] = await db.query(
-        `SELECT id, CONCAT(nombres, ' ', apellidos) as nombre_completo 
+        `SELECT id, CONCAT(nombres, ' ', apellidos) as nombre_completo, cmp, jornada_inicio, jornada_fin
          FROM medicos 
          WHERE establecimiento_id = ? AND especialidad_id = ?`,
         [hospId, espId]
@@ -29,9 +87,70 @@ async function listarMedicosPorEspecialidad(hospId, espId) {
 }
 
 async function crearHorario({ medico_id, fecha, hora_inicio, hora_fin }) {
+    if (!medico_id || !fecha || !hora_inicio || !hora_fin) {
+        throw crearErrorValidacion('Debe completar médico, fecha, hora de inicio y hora de fin.');
+    }
+
+    const fechaStr = String(fecha).slice(0, 10);
+    const hoyPeru = obtenerFechaHoyPeru();
+    if (fechaStr < hoyPeru) {
+        throw crearErrorValidacion(`No se pueden asignar horarios en fechas pasadas (hoy en Perú es ${hoyPeru}).`);
+    }
+
+    const iniNorm = normalizarHora(hora_inicio);
+    const finNorm = normalizarHora(hora_fin);
+    const minIni = horaAMinutos(iniNorm);
+    const minFin = horaAMinutos(finNorm);
+
+    if (minIni === null || minFin === null) {
+        throw crearErrorValidacion('Formato de hora inválido.');
+    }
+    if (minFin - minIni !== DURACION_BLOQUE_MIN) {
+        throw crearErrorValidacion('Cada bloque de atención debe durar exactamente 45 minutos.');
+    }
+
+    const [medRows] = await db.query(
+        'SELECT id, jornada_inicio, jornada_fin FROM medicos WHERE id = ?',
+        [medico_id]
+    );
+    if (!medRows || medRows.length === 0) {
+        throw crearErrorValidacion('El médico seleccionado no existe.', 404);
+    }
+
+    const medico = medRows[0];
+    const jInicioMin = horaAMinutos(medico.jornada_inicio || '07:00:00');
+    const jFinMin = horaAMinutos(medico.jornada_fin || '15:00:00');
+
+    if (minIni < jInicioMin || minFin > jFinMin) {
+        throw crearErrorValidacion(
+            `El horario (${iniNorm.slice(0, 5)} - ${finNorm.slice(0, 5)}) está fuera de la jornada asignada al médico (${String(medico.jornada_inicio).slice(0, 5)} - ${String(medico.jornada_fin).slice(0, 5)}).`
+        );
+    }
+
+    // Verificar cruces y margen de 15 minutos libres con horarios activos del mismo día
+    const [existentes] = await db.query(
+        `SELECT hora_inicio, hora_fin 
+         FROM horarios_medicos 
+         WHERE medico_id = ? AND fecha = ? AND COALESCE(estado, '') != 'Inactivo'`,
+        [medico_id, fechaStr]
+    );
+
+    const hayCruceOMargen = existentes.some((h) => {
+        const exIni = horaAMinutos(h.hora_inicio);
+        const exFin = horaAMinutos(h.hora_fin);
+        if (exIni === null || exFin === null) return false;
+        // Se exige al menos 15 min libres entre el fin de un bloque y el inicio del siguiente
+        return minIni < (exFin + DESCANSO_BLOQUE_MIN) && minFin > (exIni - DESCANSO_BLOQUE_MIN);
+    });
+
+    if (hayCruceOMargen) {
+        throw crearErrorValidacion('El bloque se cruza con otro turno o no respeta los 15 minutos libres entre atenciones.');
+    }
+
     await db.query(
-        `INSERT INTO horarios_medicos (medico_id, fecha, hora_inicio, hora_fin, disponible) VALUES (?, ?, ?, ?, TRUE)`,
-        [medico_id, fecha, hora_inicio, hora_fin]
+        `INSERT INTO horarios_medicos (medico_id, fecha, hora_inicio, hora_fin, disponible, estado)
+         VALUES (?, ?, ?, ?, TRUE, 'Disponible')`,
+        [medico_id, fechaStr, iniNorm, finNorm]
     );
 }
 
@@ -44,8 +163,15 @@ async function crearMedico({
     rne,
     anios_experiencia,
     formacion,
-    idiomas
+    idiomas,
+    jornada_inicio,
+    jornada_fin
 }) {
+    const jornada = validarJornadaOchoHoras(
+        jornada_inicio || '07:00:00',
+        jornada_fin || '15:00:00'
+    );
+
     await db.query(
         `INSERT INTO medicos (
             nombres,
@@ -56,8 +182,10 @@ async function crearMedico({
             rne,
             anios_experiencia,
             formacion,
-            idiomas
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            idiomas,
+            jornada_inicio,
+            jornada_fin
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             nombres,
             apellidos,
@@ -67,7 +195,9 @@ async function crearMedico({
             rne || null,
             Number.isNaN(Number(anios_experiencia)) ? 0 : Number(anios_experiencia),
             formacion || null,
-            idiomas || 'Español'
+            idiomas || 'Español',
+            jornada.jornada_inicio,
+            jornada.jornada_fin
         ]
     );
 }
@@ -86,19 +216,21 @@ async function obtenerMetricas() {
     };
 }
 
-async function obtenerCitasRecientes() {
+async function obtenerCitasRecientes(filtros = {}) {
+    const f = construirFiltroAnalitica(filtros, { aliasCita: 'c', aliasHorario: 'hm' });
     const query = `
         SELECT c.id as cita_id, u.nombres as paciente_nombre, esp.nombre as especialidad_name,
                est.nombre as establecimiento_name, c.estado
         FROM citas c
+        LEFT JOIN horarios_medicos hm ON c.horario_id = hm.id
         INNER JOIN usuarios u ON c.usuario_id = u.id
         INNER JOIN especialidades esp ON c.especialidad_id = esp.id
         INNER JOIN establecimientos est ON c.establecimiento_id = est.id
-        WHERE c.estado = 'RESERVADA'
+        WHERE c.estado = 'RESERVADA' ${f.andSql}
         ORDER BY c.id DESC
         LIMIT 5
     `;
-    const [rows] = await db.query(query);
+    const [rows] = await db.query(query, f.params);
     return rows;
 }
 
@@ -139,15 +271,18 @@ async function obtenerGraficoEspecialidades() {
     return rows;
 }
 
-async function obtenerDashboardCompleto() {
-    const [totalCitas] = await db.query("SELECT COUNT(*) as total FROM citas");
-    const [citasAtendidas] = await db.query("SELECT COUNT(*) as total FROM citas WHERE estado = 'ATENDIDA'");
-    const [citasCanceladas] = await db.query("SELECT COUNT(*) as total FROM citas WHERE estado = 'CANCELADA'");
-    const [citasInasistencia] = await db.query("SELECT COUNT(*) as total FROM citas WHERE estado = 'NO_ASISTIO'");
-    const [citasReservadas] = await db.query("SELECT COUNT(*) as total FROM citas WHERE estado = 'RESERVADA'");
+async function obtenerDashboardCompleto(filtros = {}) {
+    const f = construirFiltroAnalitica(filtros, { aliasCita: 'c', aliasHorario: 'hm' });
+    const joinHorario = f.andSql.includes('hm.fecha') ? 'LEFT JOIN horarios_medicos hm ON c.horario_id = hm.id' : '';
+
+    const [totalCitas] = await db.query(`SELECT COUNT(*) as total FROM citas c ${joinHorario} ${f.whereSql}`, f.params);
+    const [citasAtendidas] = await db.query(`SELECT COUNT(*) as total FROM citas c ${joinHorario} WHERE c.estado = 'ATENDIDA' ${f.andSql}`, f.params);
+    const [citasCanceladas] = await db.query(`SELECT COUNT(*) as total FROM citas c ${joinHorario} WHERE c.estado = 'CANCELADA' ${f.andSql}`, f.params);
+    const [citasInasistencia] = await db.query(`SELECT COUNT(*) as total FROM citas c ${joinHorario} WHERE c.estado = 'NO_ASISTIO' ${f.andSql}`, f.params);
+    const [citasReservadas] = await db.query(`SELECT COUNT(*) as total FROM citas c ${joinHorario} WHERE c.estado = 'RESERVADA' ${f.andSql}`, f.params);
 
     const totalGral = totalCitas[0].total || 1;
-    const prog = totalGral;
+    const prog = totalCitas[0].total;
     const aten = citasAtendidas[0].total;
     const canc = citasCanceladas[0].total;
     const inas = citasInasistencia[0].total;
@@ -163,19 +298,23 @@ async function obtenerDashboardCompleto() {
             est.nombre AS hospital_nombre,
             COUNT(c.id) AS total_atenciones
         FROM citas c
+        LEFT JOIN horarios_medicos hm ON c.horario_id = hm.id
         INNER JOIN establecimientos est ON est.id = c.establecimiento_id
+        ${f.whereSql}
         GROUP BY est.id, est.nombre
         ORDER BY total_atenciones DESC
-    `);
+    `, f.params);
 
     const [porEspecialidad] = await db.query(`
         SELECT esp.nombre as especialidad_nombre, COUNT(c.id) as total
         FROM citas c
+        LEFT JOIN horarios_medicos hm ON c.horario_id = hm.id
         JOIN especialidades esp ON c.especialidad_id = esp.id
+        ${f.whereSql}
         GROUP BY esp.id, esp.nombre
-    `);
+    `, f.params);
 
-    const [reprogramadasRows] = await db.query("SELECT COUNT(*) as total FROM citas WHERE estado = 'REPROGRAMADA'");
+    const [reprogramadasRows] = await db.query(`SELECT COUNT(*) as total FROM citas c ${joinHorario} WHERE c.estado = 'REPROGRAMADA' ${f.andSql}`, f.params);
 
     const distribucionEstados = {
         reservadas: prog,
@@ -202,9 +341,10 @@ async function obtenerDashboardCompleto() {
     };
 }
 
-//HORARIO 
+async function obtenerPreferenciasHorarias(filtros = {}) {
+    const fCitas = construirFiltroAnalitica(filtros, { aliasCita: 'c', aliasHorario: 'hm' });
+    const fPrefs = construirFiltroAnalitica({ ...filtros, establecimientoId: null }, { aliasCita: 'c', aliasPref: 'p' });
 
-async function obtenerPreferenciasHorarias() {
     const [prefsRows] = await db.query(`
         SELECT
             p.usuario_id,
@@ -215,8 +355,8 @@ async function obtenerPreferenciasHorarias() {
             COALESCE(p.cita_confirmada, 0) AS cita_confirmada
         FROM preferencias_horarias_pacientes p
         LEFT JOIN usuarios u ON u.id = p.usuario_id
-        WHERE LOWER(TRIM(p.turno_solicitado)) IN ('manana', 'tarde', 'noche')
-    `);
+        WHERE LOWER(TRIM(p.turno_solicitado)) IN ('manana', 'tarde', 'noche') ${fPrefs.andSql}
+    `, fPrefs.params);
 
     const [citasRows] = await db.query(`
         SELECT
@@ -233,8 +373,8 @@ async function obtenerPreferenciasHorarias() {
         FROM citas c
         INNER JOIN horarios_medicos hm ON hm.id = c.horario_id
         LEFT JOIN usuarios u ON u.id = c.usuario_id
-        WHERE UPPER(COALESCE(c.estado, '')) != 'CANCELADA'
-    `);
+        WHERE UPPER(COALESCE(c.estado, '')) != 'CANCELADA' ${fCitas.andSql}
+    `, fCitas.params);
 
     const mapaTurnos = {
         manana: { turno_solicitado: 'manana', total_solicitudes: 0, con_disponibilidad: 0, sin_disponibilidad: 0, citas_confirmadas: 0 },
@@ -265,6 +405,7 @@ async function obtenerPreferenciasHorarias() {
             entry.paciente_nombre = pacienteNombre;
         }
     }
+
     const tieneCitaValida = (p) => {
         const fechaPref = p.fecha_preferida ? String(p.fecha_preferida).slice(0, 10) : null;
         return citasRows.some((c) => {
@@ -276,7 +417,6 @@ async function obtenerPreferenciasHorarias() {
         });
     };
 
-    // 1. Preferencias explícitas: solo cuentan como confirmadas si tienen cita válida asociada
     for (const p of prefsRows) {
         const turno = p.turno_solicitado;
         if (!mapaTurnos[turno]) continue;
@@ -297,7 +437,6 @@ async function obtenerPreferenciasHorarias() {
         sumarDetalle(p.usuario_id, p.paciente_nombre, turno, esConfirmada);
     }
 
-    // 2. Citas históricas / no canceladas que aún no tengan preferencia confirmada equivalente
     for (const c of citasRows) {
         const turno = c.turno_calculado;
         if (!turno || !mapaTurnos[turno]) continue;
@@ -367,6 +506,121 @@ async function obtenerPreferenciasHorarias() {
         detallePorPaciente
     };
 }
+
+async function obtenerMedicoMasSolicitado(filtros = {}) {
+    const f = construirFiltroAnalitica(filtros, { aliasCita: 'c', aliasHorario: 'hm' });
+
+    const [rows] = await db.query(`
+        SELECT
+            m.id AS medico_id,
+            CONCAT_WS(' ', m.nombres, m.apellidos) AS medico_nombre,
+            m.cmp,
+            m.rne,
+            esp.nombre AS especialidad_nombre,
+            est.nombre AS establecimiento_nombre,
+            COUNT(c.id) AS total_solicitudes,
+            SUM(CASE WHEN UPPER(COALESCE(c.estado, '')) IN ('RESERVADA', 'CONFIRMADA', 'ATENDIDA') THEN 1 ELSE 0 END) AS citas_confirmadas,
+            SUM(CASE WHEN UPPER(COALESCE(c.estado, '')) IN ('CANCELADA', 'NO_ASISTIO') THEN 1 ELSE 0 END) AS otras
+        FROM citas c
+        INNER JOIN horarios_medicos hm ON c.horario_id = hm.id
+        INNER JOIN medicos m ON hm.medico_id = m.id
+        LEFT JOIN especialidades esp ON esp.id = COALESCE(m.especialidad_id, c.especialidad_id)
+        LEFT JOIN establecimientos est ON est.id = COALESCE(m.establecimiento_id, c.establecimiento_id)
+        ${f.whereSql}
+        GROUP BY
+            m.id,
+            m.nombres,
+            m.apellidos,
+            m.cmp,
+            m.rne,
+            esp.nombre,
+            est.nombre
+        ORDER BY total_solicitudes DESC, citas_confirmadas DESC
+    `, f.params);
+
+    return rows;
+}
+function construirFiltroAnalitica(filtros = {}, { aliasCita = 'c', aliasHorario = null, aliasPref = null } = {}) {
+    const conds = [];
+    const params = [];
+
+    if (filtros.establecimientoId && String(filtros.establecimientoId) !== 'TODAS') {
+        conds.push(`${aliasCita}.establecimiento_id = ?`);
+        params.push(filtros.establecimientoId);
+    }
+
+    const dias = Number(filtros.dias);
+    if (!Number.isNaN(dias) && dias > 0) {
+        const exprFecha = aliasHorario
+            ? `COALESCE(DATE(${aliasHorario}.fecha), DATE(${aliasCita}.created_at))`
+            : aliasPref
+                ? `DATE(${aliasPref}.fecha_preferida)`
+                : `DATE(${aliasCita}.created_at)`;
+
+        conds.push(`${exprFecha} >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`);
+        params.push(dias);
+    }
+
+    return {
+        whereSql: conds.length ? `WHERE ${conds.join(' AND ')}` : '',
+        andSql: conds.length ? `AND ${conds.join(' AND ')}` : '',
+        params
+    };
+}
+
+async function obtenerPacientesAdmin() {
+    const [rows] = await db.query(
+        `SELECT id, dni, nombres, apellidos, correo, rol, created_at
+         FROM usuarios
+         WHERE LOWER(TRIM(rol)) = 'paciente'
+         ORDER BY id DESC`
+    );
+    return rows;
+}
+
+async function actualizarPacienteAdmin(id, { nombres, apellidos, dni, correo, password }) {
+    const nombresLimpio = String(nombres || '').trim();
+    const apellidosLimpio = String(apellidos || '').trim();
+    const dniLimpio = String(dni || '').trim();
+    const correoLimpio = String(correo || '').trim();
+    const passwordLimpio = password !== undefined ? String(password).trim() : '';
+
+    if (passwordLimpio) {
+        const [result] = await db.query(
+            `UPDATE usuarios
+             SET nombres = ?, apellidos = ?, dni = ?, correo = ?, password = ?
+             WHERE id = ? AND LOWER(TRIM(rol)) = 'paciente'`,
+            [nombresLimpio, apellidosLimpio, dniLimpio, correoLimpio, passwordLimpio, id]
+        );
+        return result.affectedRows > 0;
+    }
+
+    const [result] = await db.query(
+        `UPDATE usuarios
+         SET nombres = ?, apellidos = ?, dni = ?, correo = ?
+         WHERE id = ? AND LOWER(TRIM(rol)) = 'paciente'`,
+        [nombresLimpio, apellidosLimpio, dniLimpio, correoLimpio, id]
+    );
+    return result.affectedRows > 0;
+}
+
+async function eliminarPacienteAdmin(id) {
+    const [citasRows] = await db.query(
+        `SELECT COUNT(*) AS total FROM citas WHERE usuario_id = ?`,
+        [id]
+    );
+    if (citasRows[0] && Number(citasRows[0].total) > 0) {
+        return { eliminado: false, tieneCitas: true };
+    }
+
+    const [result] = await db.query(
+        `DELETE FROM usuarios WHERE id = ? AND LOWER(TRIM(rol)) = 'paciente'`,
+        [id]
+    );
+    return { eliminado: result.affectedRows > 0, tieneCitas: false };
+}
+
+
 module.exports = {
     obtenerEspecialidadesAdmin,
     actualizarEstadoEspecialidad,
@@ -379,7 +633,10 @@ module.exports = {
     obtenerHorariosMedico,
     obtenerGraficoEspecialidades,
     obtenerDashboardCompleto,
-
-    //HORARIO
-    obtenerPreferenciasHorarias
+    obtenerPreferenciasHorarias,
+    obtenerMedicoMasSolicitado,
+    construirFiltroAnalitica,
+    obtenerPacientesAdmin,
+    actualizarPacienteAdmin,
+    eliminarPacienteAdmin
 };

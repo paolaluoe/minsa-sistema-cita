@@ -10,6 +10,64 @@ let horariosBaseTurnoPaso2 = [];
 let citaIdParaCancelar = null; // Variable global para recordar qué cita se va a cancelar
 let preferenciaTurnoActual = 'todos';
 
+// Estado del calendario dinámico alineado a la fecha actual de Perú
+let anioCalendarioActual = null;
+let mesCalendarioActual = null; // 0-11 (Enero = 0, Diciembre = 11)
+
+const ZONA_HORARIA_PERU = 'America/Lima';
+const MESES_ES = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+
+function obtenerFechaActualPeruYMD() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: ZONA_HORARIA_PERU,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date()); // Ej: "2026-12-03"
+}
+
+function obtenerHoyPeruDate() {
+    const [y, m, d] = obtenerFechaActualPeruYMD().split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+
+function esFechaPasadaEnPeru(fechaYMD) {
+    if (!fechaYMD) return false;
+    const limpia = String(fechaYMD).split('T')[0].trim();
+    return limpia < obtenerFechaActualPeruYMD();
+}
+
+function formatearFechaLegiblePeru(fechaYMD) {
+    const limpia = String(fechaYMD || '').split('T')[0].trim();
+    const partes = limpia.split('-');
+    if (partes.length !== 3) return fechaYMD;
+    const anio = parseInt(partes[0], 10);
+    const mesIdx = parseInt(partes[1], 10) - 1;
+    const diaNum = parseInt(partes[2], 10);
+    const nombreMes = MESES_ES[mesIdx] || partes[1];
+    return `${diaNum} de ${nombreMes} de ${anio}`;
+}
+
+function configurarLimitesFechaFlexible() {
+    const inputFecha = document.getElementById('flexFecha');
+    if (!inputFecha) return;
+
+    const hoyStr = obtenerFechaActualPeruYMD();
+    const hoyDate = obtenerHoyPeruDate();
+    const maxDate = new Date(hoyDate.getFullYear(), hoyDate.getMonth(), hoyDate.getDate() + 60);
+    const maxStr = [
+        maxDate.getFullYear(),
+        String(maxDate.getMonth() + 1).padStart(2, '0'),
+        String(maxDate.getDate()).padStart(2, '0')
+    ].join('-');
+
+    inputFecha.min = hoyStr;
+    inputFecha.max = maxStr;
+}
+
 function inicializarReserva() {
     pacienteDni = localStorage.getItem('pacienteDni');
     pacienteNombre = localStorage.getItem('pacienteNombre');
@@ -539,6 +597,8 @@ function seleccionarMedicoPaso2(medId) {
 }
 
 async function irAVistaHorarios() {
+    window.vinoDesdeBusquedaFlexible = false;
+
     const hospId = document.getElementById('selectHospital')?.value;
     const espId = document.getElementById('especialidadSeleccionadaId')?.value;
     if (!espId) {
@@ -623,22 +683,91 @@ function irAVistaConfirmacion() {
     actualizarIndicadorPasos(3);
 }
 function regresarAPaso2() {
-    document.getElementById('vistaPaso3').classList.add('d-none');
-    document.getElementById('vistaPaso2').classList.remove('d-none');
+    document.getElementById('vistaPaso3')?.classList.add('d-none');
+
+    if (window.vinoDesdeBusquedaFlexible && typeof resultadosBusquedaFlexible !== 'undefined' && resultadosBusquedaFlexible.length > 0) {
+        document.getElementById('vistaPaso1')?.classList.add('d-none');
+        document.getElementById('vistaPaso2')?.classList.add('d-none');
+        document.getElementById('vistaBusquedaFlexible')?.classList.remove('d-none');
+        actualizarIndicadorPasos(2);
+        return;
+    }
+
+    document.getElementById('vistaBusquedaFlexible')?.classList.add('d-none');
+    document.getElementById('vistaPaso2')?.classList.remove('d-none');
     actualizarIndicadorPasos(2);
 }
+function cambiarMesCalendario(delta) {
+    if (anioCalendarioActual === null || mesCalendarioActual === null) {
+        const hoyPeru = obtenerHoyPeruDate();
+        anioCalendarioActual = hoyPeru.getFullYear();
+        mesCalendarioActual = hoyPeru.getMonth();
+    }
 
-function formatearFechaLegibleNoviembre(fechaYMD) {
-    const partes = String(fechaYMD || '').split('-');
-    if (partes.length !== 3) return fechaYMD;
-    const diaNum = parseInt(partes[2], 10);
-    return `${diaNum} de Noviembre de ${partes[0]}`;
+    const hoyPeru = obtenerHoyPeruDate();
+    const destino = new Date(anioCalendarioActual, mesCalendarioActual + delta, 1);
+    const mesMinimo = new Date(hoyPeru.getFullYear(), hoyPeru.getMonth(), 1);
+
+    // Evitar retroceder a meses anteriores al mes actual de Perú
+    if (destino < mesMinimo) {
+        return;
+    }
+
+    anioCalendarioActual = destino.getFullYear();
+    mesCalendarioActual = destino.getMonth();
+    construirCalendarioMes({ autoSaltarMes: false });
 }
 
-function construirCalendarioNoviembre2026() {
+function actualizarTituloMesCalendario(anio, mesIdx) {
+    const lblMes = document.getElementById('lblMesCalendario') || document.getElementById('lblTituloMesCalendario');
+    if (lblMes) {
+        lblMes.textContent = `${MESES_ES[mesIdx]} ${anio}`;
+    }
+}
+
+function construirCalendarioMes(opciones = { autoSaltarMes: true }) {
     const grilla = document.getElementById('grillaCalendario');
     if (!grilla) return;
     grilla.innerHTML = '';
+
+    const hoyPeru = obtenerHoyPeruDate();
+    const hoyYMD = obtenerFechaActualPeruYMD();
+
+    if (anioCalendarioActual === null || mesCalendarioActual === null) {
+        anioCalendarioActual = hoyPeru.getFullYear();
+        mesCalendarioActual = hoyPeru.getMonth();
+    }
+
+    const horariosVigentes = (horariosDisponiblesGlobal || []).filter(h => esHorarioDisponible(h));
+
+    // Si en el mes actual no hay turnos vigentes para el médico y se solicita auto-alinear,
+    // saltar al mes del primer turno vigente disponible
+    if (opciones.autoSaltarMes && horariosVigentes.length > 0) {
+        const prefijoActual = `${anioCalendarioActual}-${String(mesCalendarioActual + 1).padStart(2, '0')}`;
+        const hayEnMesActual = horariosVigentes.some(h => String(h.fecha).split('T')[0].startsWith(prefijoActual));
+        if (!hayEnMesActual) {
+            const ordenados = [...horariosVigentes].sort((a, b) =>
+                String(a.fecha).split('T')[0].localeCompare(String(b.fecha).split('T')[0])
+            );
+            const primeraFecha = String(ordenados[0].fecha).split('T')[0];
+            const [yPrim, mPrim] = primeraFecha.split('-').map(Number);
+            if (yPrim && mPrim) {
+                anioCalendarioActual = yPrim;
+                mesCalendarioActual = mPrim - 1;
+            }
+        }
+    }
+
+    const anio = anioCalendarioActual;
+    const mesIdx = mesCalendarioActual;
+    const mesStr = String(mesIdx + 1).padStart(2, '0');
+    const diasEnMes = new Date(anio, mesIdx + 1, 0).getDate();
+
+    // Lunes = 0 ... Domingo = 6
+    const primerDiaJs = new Date(anio, mesIdx, 1).getDay();
+    const espaciosVaciosInicio = (primerDiaJs + 6) % 7;
+
+    actualizarTituloMesCalendario(anio, mesIdx);
 
     const lblMedicoCal = document.getElementById('lblMedicoCalendario');
     const medicoActual = listaMedicosAgrupadosPaso2.find(m => String(m.id) === String(medicoSeleccionadoIdPaso2));
@@ -646,46 +775,54 @@ function construirCalendarioNoviembre2026() {
         lblMedicoCal.textContent = medicoActual ? medicoActual.nombreCompleto : '';
     }
 
-    // Noviembre 2026 empieza en domingo (6 espacios vacíos de Lun a Sáb)
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < espaciosVaciosInicio; i++) {
         const emptyCol = document.createElement('div');
         emptyCol.className = 'col text-muted py-2';
         grilla.appendChild(emptyCol);
     }
 
-    for (let dia = 1; dia <= 30; dia++) {
-        const diaStr = dia < 10 ? `0${dia}` : `${dia}`;
-        const fechaCompleta = `2026-11-${diaStr}`;
-
-        const tieneTurnos = (horariosDisponiblesGlobal || []).some(h => String(h.fecha).startsWith(fechaCompleta));
+    for (let dia = 1; dia <= diasEnMes; dia++) {
+        const diaStr = String(dia).padStart(2, '0');
+        const fechaCompleta = `${anio}-${mesStr}-${diaStr}`;
+        const esPasado = fechaCompleta < hoyYMD;
+        const tieneTurnos = !esPasado && horariosVigentes.some(h => String(h.fecha).split('T')[0] === fechaCompleta);
 
         const col = document.createElement('div');
         col.className = 'col';
         col.innerHTML = `
-                    <div class="calendar-day d-flex flex-column align-items-center justify-content-center rounded-2 py-2 ${tieneTurnos ? '' : 'text-muted bg-light opacity-75'}"
-                         id="dia-${fechaCompleta}"
-                         onclick="${tieneTurnos ? `seleccionarDiaCalendario('${fechaCompleta}')` : ''}"
-                         style="cursor: ${tieneTurnos ? 'pointer' : 'not-allowed'}; min-height: 52px; border: 1px solid ${tieneTurnos ? '#bbf7d0' : '#e2e8f0'};">
-                        <div class="fw-bold" style="font-size: 0.9rem;">${diaStr}</div>
-                        ${tieneTurnos
+            <div class="calendar-day d-flex flex-column align-items-center justify-content-center rounded-2 py-2 ${tieneTurnos ? '' : 'text-muted bg-light opacity-75'}"
+                 id="dia-${fechaCompleta}"
+                 onclick="${tieneTurnos ? `seleccionarDiaCalendario('${fechaCompleta}')` : ''}"
+                 style="cursor: ${tieneTurnos ? 'pointer' : 'not-allowed'}; min-height: 52px; border: 1px solid ${tieneTurnos ? '#bbf7d0' : '#e2e8f0'};">
+                <div class="fw-bold" style="font-size: 0.9rem;">${diaStr}</div>
+                ${tieneTurnos
                 ? '<span class="dot-available mt-1"></span>'
                 : '<i class="fa-solid fa-lock mt-1" style="font-size: 0.65rem; color: #94a3b8;"></i>'}
-                    </div>
-                `;
+            </div>
+        `;
         grilla.appendChild(col);
     }
 
-    const primerTurno = (horariosDisponiblesGlobal || [])[0];
-    if (primerTurno) {
-        const fechaYMD = String(primerTurno.fecha).split('T')[0];
+    const turnosDelMes = horariosVigentes
+        .filter(h => String(h.fecha).split('T')[0].startsWith(`${anio}-${mesStr}`))
+        .sort((a, b) => String(a.fecha).split('T')[0].localeCompare(String(b.fecha).split('T')[0]));
+
+    if (turnosDelMes.length > 0) {
+        const fechaYMD = String(turnosDelMes[0].fecha).split('T')[0];
         seleccionarDiaCalendario(fechaYMD);
     } else {
         document.getElementById('inputHorarioId').value = '';
         document.getElementById('inputFecha').value = '';
         document.getElementById('inputHora').value = '';
         document.getElementById('lblTituloHorariosDisponibles').textContent = 'Horarios disponibles';
-        document.getElementById('contenedorHorariosDia').innerHTML = '<div class="col-12 text-center text-danger small py-2">No hay turnos disponibles para este médico en el turno elegido.</div>';
+        document.getElementById('contenedorHorariosDia').innerHTML =
+            `<div class="col-12 text-center text-muted small py-2">No hay turnos habilitados en ${MESES_ES[mesIdx]} ${anio} para este médico y turno.</div>`;
     }
+}
+
+// Alias para compatibilidad si alguna llamada externa usa el nombre anterior
+function construirCalendarioNoviembre2026() {
+    construirCalendarioMes({ autoSaltarMes: true });
 }
 
 function convertirHoraASegundos(horaTexto) {
@@ -712,10 +849,10 @@ function seleccionarDiaCalendario(fechaYMD) {
 
     document.getElementById('inputFecha').value = fechaYMD;
     document.getElementById('lblTituloHorariosDisponibles').textContent =
-        `Horarios disponibles para el ${formatearFechaLegibleNoviembre(fechaYMD)}`;
+        `Horarios disponibles para el ${formatearFechaLegiblePeru(fechaYMD)}`;
 
     const turnosDelDia = (horariosDisponiblesGlobal || [])
-        .filter(h => String(h.fecha).startsWith(fechaYMD))
+        .filter(h => esHorarioDisponible(h) && String(h.fecha).split('T')[0] === fechaYMD)
         .sort((a, b) => convertirHoraASegundos(a.hora_inicio) - convertirHoraASegundos(b.hora_inicio));
 
     const contenedor = document.getElementById('contenedorHorariosDia');
@@ -732,6 +869,7 @@ function seleccionarDiaCalendario(fechaYMD) {
         const idHorario = h.horario_id || h.id;
         const esPrimero = index === 0;
         const nombreMed = h.medico_nombre || '';
+        const fechaLimpia = String(h.fecha).split('T')[0];
 
         if (esPrimero) {
             document.getElementById('inputHorarioId').value = idHorario;
@@ -740,18 +878,18 @@ function seleccionarDiaCalendario(fechaYMD) {
         }
 
         div.innerHTML = `
-                    <div class="card p-3 hora-card text-center rounded-3 ${esPrimero ? 'selected' : 'bg-white'}"
-                         id="horario-${idHorario}"
-                         onclick="seleccionarHorarioModal(${idHorario}, '${h.fecha}', '${h.hora_inicio}', '${h.hora_fin}', '${nombreMed.replace(/'/g, "\\'")}')"
-                         style="cursor: pointer; transition: all 0.2s; background-color: ${esPrimero ? '#0056b3' : '#ffffff'}; color: ${esPrimero ? '#ffffff' : '#0f172a'}; border: 1px solid ${esPrimero ? '#0056b3' : '#cbd5e1'} !important;">
-                        <div class="fw-bold" style="font-size: 0.95rem;">
-                            <i class="fa-regular fa-clock me-1"></i>${h.hora_inicio}
-                        </div>
-                        <div class="mt-1 hora-hasta" style="font-size: 0.75rem; opacity: ${esPrimero ? '0.92' : '0.7'};">
-                            Hasta ${h.hora_fin}
-                        </div>
-                    </div>
-                `;
+            <div class="card p-3 hora-card text-center rounded-3 ${esPrimero ? 'selected' : 'bg-white'}"
+                 id="horario-${idHorario}"
+                 onclick="seleccionarHorarioModal(${idHorario}, '${fechaLimpia}', '${h.hora_inicio}', '${h.hora_fin}', '${nombreMed.replace(/'/g, "\\'")}')"
+                 style="cursor: pointer; transition: all 0.2s; background-color: ${esPrimero ? '#0056b3' : '#ffffff'}; color: ${esPrimero ? '#ffffff' : '#0f172a'}; border: 1px solid ${esPrimero ? '#0056b3' : '#cbd5e1'} !important;">
+                <div class="fw-bold" style="font-size: 0.95rem;">
+                    <i class="fa-regular fa-clock me-1"></i>${h.hora_inicio}
+                </div>
+                <div class="mt-1 hora-hasta" style="font-size: 0.75rem; opacity: ${esPrimero ? '0.92' : '0.7'};">
+                    Hasta ${h.hora_fin}
+                </div>
+            </div>
+        `;
         contenedor.appendChild(div);
     });
 }
@@ -850,58 +988,66 @@ async function ejecutarReservaFinal() {
             const medico = document.getElementById('inputMedico').value;
 
             contenedorPaso3.innerHTML = `
-                <div class="text-center mb-4">
-                    <div class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center shadow-sm mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
-                        <i class="fa-solid fa-check"></i>
-                    </div>
-                    <span class="text-uppercase text-muted fw-bold d-block" style="font-size: 0.7rem; letter-spacing: 1px;">RESERVA COMPLETADA</span>
-                    <h2 class="h4 fw-bold text-dark mb-1">Su cita fue confirmada</h2>
-                    <p class="text-muted small">Hemos reservado su atención médica con éxito. Guarde el código para cualquier consulta en admisión.</p>
-                </div>
+    <div id="comprobanteCitaImprimir">
+        <div class="text-center mb-4">
+            <div class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center shadow-sm mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <span class="text-uppercase text-muted fw-bold d-block" style="font-size: 0.7rem; letter-spacing: 1px;">RESERVA COMPLETADA</span>
+            <h2 class="h4 fw-bold text-dark mb-1">Su cita fue confirmada</h2>
+            <p class="text-muted small">Hemos reservado su atención médica con éxito. Guarde el código para cualquier consulta en admisión.</p>
+        </div>
 
-                <div class="text-center mb-4">
-                    <div class="d-inline-block border border-warning rounded-3 p-3 bg-light shadow-sm">
-                        <span class="text-muted small d-block" style="font-size: 0.7rem;">Código de atención</span>
-                        <span class="fw-bold text-dark fs-3" style="letter-spacing: 2px;">${data.codigo_atencion}</span>
-                    </div>
-                </div>
+        <div class="text-center mb-4">
+            <div class="d-inline-block border border-warning rounded-3 p-3 bg-light shadow-sm caja-codigo-atencion">
+                <span class="text-muted small d-block" style="font-size: 0.7rem;">Código de atención</span>
+                <span class="fw-bold text-dark fs-3" style="letter-spacing: 2px;">${data.codigo_atencion}</span>
+            </div>
+        </div>
 
-                <div class="card border rounded-3 p-4 mb-4 shadow-sm bg-white">
-                    <div class="row g-3 mb-3 border-bottom pb-3">
-                        <div class="col-6">
-                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Especialidad</span>
-                            <span class="fw-bold text-dark">${espObj ? espObj.nombre : 'Medicina General'}</span>
-                        </div>
-                        <div class="col-6">
-                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Fecha y hora</span>
-                            <span class="fw-bold text-dark">${fecha}, ${hora}</span>
-                        </div>
-                    </div>
-                    <div class="row g-3 mb-3 border-bottom pb-3">
-                        <div class="col-6">
-                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Médico</span>
-                            <span class="fw-bold text-dark">${medico}</span>
-                        </div>
-                        <div class="col-6">
-                            <span class="text-muted small d-block" style="font-size: 0.75rem;">Establecimiento</span>
-                            <span class="fw-bold text-dark">${hospitalObj ? hospitalObj.nombre : ''}</span>
-                        </div>
-                    </div>
-                    <div>
-                        <span class="text-muted small d-block" style="font-size: 0.75rem;">Paciente</span>
-                        <span class="fw-bold text-dark">${pacienteNombre} (DNI: ${pacienteDni})</span>
-                    </div>
+        <div class="card border rounded-3 p-4 mb-4 shadow-sm bg-white tarjeta-confirmacion-final">
+            <div class="row g-3 mb-3 border-bottom pb-3">
+                <div class="col-6">
+                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Especialidad</span>
+                    <span class="fw-bold text-dark">${espObj ? espObj.nombre : 'Medicina General'}</span>
                 </div>
+                <div class="col-6">
+                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Fecha y hora</span>
+                    <span class="fw-bold text-dark">${fecha}, ${hora}</span>
+                </div>
+            </div>
+            <div class="row g-3 mb-3 border-bottom pb-3">
+                <div class="col-6">
+                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Médico</span>
+                    <span class="fw-bold text-dark">${medico}</span>
+                </div>
+                <div class="col-6">
+                    <span class="text-muted small d-block" style="font-size: 0.75rem;">Establecimiento</span>
+                    <span class="fw-bold text-dark">${hospitalObj ? hospitalObj.nombre : ''}</span>
+                </div>
+            </div>
+            <div>
+                <span class="text-muted small d-block" style="font-size: 0.75rem;">Paciente</span>
+                <span class="fw-bold text-dark">${pacienteNombre} (DNI: ${pacienteDni})</span>
+            </div>
+        </div>
 
-                <div class="d-flex gap-2 justify-content-center">
-                    <button type="button" onclick="window.print()" class="btn btn-outline-dark fw-semibold px-4 py-2">
-                        <i class="fa-solid fa-download me-2"></i> Descargar comprobante
-                    </button>
-                    <a href="index.html" class="btn btn-success fw-bold px-4 py-2 shadow-sm" style="background-color: #047857; border: none;">
-                        <i class="fa-solid fa-house me-2"></i> Volver al inicio
-                    </a>
-                </div>
-            `;
+        <div class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-0 alerta-llegada-confirmacion" role="alert">
+            <i class="fa-solid fa-triangle-exclamation fs-5"></i>
+            <span><strong>Aviso importante:</strong> Por favor, acérquese al establecimiento de salud de
+                <strong>10 a 15 minutos antes</strong> de su cita programada.</span>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-center flex-wrap mt-4 acciones-confirmacion-final">
+        <button type="button" onclick="descargarComprobanteCita()" class="btn btn-outline-dark fw-semibold px-4 py-2 btn-descargar-comprobante">
+            <i class="fa-solid fa-download me-2"></i> Descargar comprobante
+        </button>
+        <button type="button" onclick="iniciarNuevaReservaDesdeConfirmacion()" class="btn btn-success fw-bold px-4 py-2 shadow-sm" style="background-color: #047857; border: none;">
+            <i class="fa-solid fa-plus me-2"></i> Nueva reserva
+        </button>
+    </div>
+`;
         } else {
             alert('Error al reservar: ' + (data.error || 'No se pudo completar la solicitud'));
         }
@@ -1086,40 +1232,6 @@ async function cargarOpcionesModalFlexible() {
         const res = await fetch(`${API_URL}/api/citas/filtros-disponibles`);
         const data = await res.json();
 
-        const selEsp = document.getElementById('flexEspecialidad');
-        const selHosp = document.getElementById('flexHospital');
-        const selMed = document.getElementById('flexMedico');
-
-        if (selEsp && Array.isArray(data.especialidades)) {
-            selEsp.innerHTML = '<option value="">Cualquier especialidad</option>';
-            data.especialidades.forEach(e => {
-                selEsp.innerHTML += `<option value="${e.id}">${e.nombre}</option>`;
-            });
-        }
-
-        if (selHosp && Array.isArray(data.establecimientos)) {
-            selHosp.innerHTML = '<option value="">Cualquier establecimiento</option>';
-            data.establecimientos.forEach(h => {
-                selHosp.innerHTML += `<option value="${h.id}">${h.nombre}</option>`;
-            });
-        }
-
-        if (selMed && Array.isArray(data.medicos)) {
-            selMed.innerHTML = '<option value="">Cualquier médico disponible</option>';
-            data.medicos.forEach(m => {
-                selMed.innerHTML += `<option value="${m.id}">Dr(a). ${m.nombre}</option>`;
-            });
-        }
-
-        await actualizarContadorFlexible();
-    } catch (err) {
-        console.error('Error al cargar filtros del modal:', err);
-    }
-} async function cargarOpcionesModalFlexible() {
-    try {
-        const res = await fetch(`${API_URL}/api/citas/filtros-disponibles`);
-        const data = await res.json();
-
         filtrosDisponiblesCache = {
             especialidades: Array.isArray(data.especialidades) ? data.especialidades : [],
             establecimientos: Array.isArray(data.establecimientos) ? data.establecimientos : [],
@@ -1285,6 +1397,7 @@ function cerrarModalBusquedaFlexible() {
 }
 
 function irAFlujoPasoAPaso() {
+    window.vinoDesdeBusquedaFlexible = false;
     cerrarModalBusquedaFlexible();
     document.getElementById('vistaBusquedaFlexible')?.classList.add('d-none');
     document.getElementById('vistaPaso2')?.classList.add('d-none');
@@ -1443,6 +1556,8 @@ function renderizarHorariosDirectosFlexibles(horarios) {
 }
 
 function confirmarHorarioFlexible(horario) {
+    window.vinoDesdeBusquedaFlexible = true;
+
     document.getElementById('selectHospital').value = horario.establecimiento_id;
     document.getElementById('especialidadSeleccionadaId').value = horario.especialidad_id;
     document.getElementById('inputHorarioId').value = horario.horario_id;
@@ -1480,7 +1595,7 @@ function actualizarBotonesAudioVisual(activo) {
         const btn = document.getElementById(id);
         if (!btn) return;
         if (activo) {
-            btn.className = 'btn btn-sm btn-danger rounded-pill px-3 fw-semibold text-white';
+            btn.className = 'btn btn-sm btn-danger rounded-pill px-3 fw-semibold text-white leyendo';
             btn.innerHTML = '<i class="fa-solid fa-stop me-1"></i> Detener audio';
         } else {
             btn.className = 'btn btn-sm btn-light rounded-pill px-3 fw-semibold text-dark';
@@ -1609,6 +1724,55 @@ function obtenerTurnoPorHora(horaInicio = '') {
     if (horaNum >= 12 && horaNum < 18) return 'tarde';
     if (horaNum >= 18 && horaNum <= 21) return 'noche';
     return null;
+}
+
+function iniciarNuevaReservaDesdeConfirmacion() {
+    ['inputHorarioId', 'inputFecha', 'inputHora', 'inputMedico', 'especialidadSeleccionadaId'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+
+    window.medicoIdSeleccionado = null;
+
+    document.getElementById('vistaPaso2')?.classList.add('d-none');
+    document.getElementById('vistaPaso3')?.classList.add('d-none');
+    document.getElementById('vistaBusquedaFlexible')?.classList.add('d-none');
+    document.getElementById('vistaPaso1')?.classList.remove('d-none');
+
+    actualizarIndicadorPasos(1);
+
+    if (typeof abrirModalBusquedaFlexible === 'function') {
+        abrirModalBusquedaFlexible();
+    }
+}
+
+function descargarComprobanteCita() {
+    const headerEl = document.querySelector('header');
+    const footerEl = document.querySelector('footer');
+    const botonesEl = document.querySelector('.acciones-confirmacion-final');
+    const barraPasosEl = document.querySelector('main.container > .d-flex');
+
+    const elementosAOcultar = [headerEl, footerEl, botonesEl, barraPasosEl].filter(Boolean);
+    const estilosPrevios = elementosAOcultar.map(el => el.style.display);
+
+    elementosAOcultar.forEach(el => {
+        el.style.setProperty('display', 'none', 'important');
+    });
+
+    const restaurarVista = () => {
+        elementosAOcultar.forEach((el, idx) => {
+            if (estilosPrevios[idx]) {
+                el.style.display = estilosPrevios[idx];
+            } else {
+                el.style.removeProperty('display');
+            }
+        });
+        window.removeEventListener('afterprint', restaurarVista);
+    };
+
+    window.addEventListener('afterprint', restaurarVista);
+    window.print();
+    setTimeout(restaurarVista, 1500);
 }
 
 

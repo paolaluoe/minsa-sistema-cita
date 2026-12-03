@@ -12,28 +12,35 @@
         body {
             background-color: #f8f9fa;
             overflow-x: hidden;
+            margin: 0;
         }
 
         .admin-header {
             background-color: #002B40;
             color: white;
-            padding: 15px 20px;
+            height: 66px;
+            padding: 0 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
             z-index: 1050;
-            position: relative;
         }
 
         .sidebar {
             background-color: #003a5c;
             color: white;
-            min-height: calc(100vh - 66px);
+            height: calc(100vh - 66px);
             width: 250px;
             position: fixed;
             top: 66px;
             left: 0;
+            overflow-y: auto;
             transition: all 0.3s;
+            z-index: 1040;
         }
 
         .sidebar .nav-link {
@@ -58,8 +65,10 @@
 
         .main-content {
             margin-left: 250px;
+            margin-top: 66px;
             padding: 30px;
             min-height: calc(100vh - 66px);
+            width: calc(100% - 250px);
         }
 
         .admin-card {
@@ -72,8 +81,7 @@
         }
 
         .content-section {
-            display: none;
-            /* Mantenemos esto si tu JS lo requiere, pero asegúrate de que al mostrarlo use flex o block */
+            display: none !important;
         }
 
         .content-section.active {
@@ -123,12 +131,12 @@
             </div>
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link" href="#" onclick="mostrarSeccion('dashboard', this)">
+                    <a class="nav-link active" href="#" onclick="mostrarSeccion('dashboard', this)">
                         <i class="fa-solid fa-chart-line"></i> Panel y Métricas
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link active" href="#" onclick="mostrarSeccion('especialidades', this)">
+                    <a class="nav-link" href="#" onclick="mostrarSeccion('especialidades', this)">
                         <i class="fa-solid fa-stethoscope"></i> Especialidades
                     </a>
                 </li>
@@ -149,10 +157,36 @@
         <main class="main-content flex-grow-1">
 
             <!-- SECCIÓN: DASHBOARD -->
-            <div id="seccion-dashboard" class="content-section">
+            <div id="seccion-dashboard" class="content-section active">
                 <h3 class="fw-bold mb-4 text-dark">Dashboard Analítico de Citas Médicas</h3>
                 <p class="text-muted mb-4">Monitoreo global de reservas, asistencias y atenciones institucional del
                     MINSA.</p>
+                <!-- Barra Global de Filtros del Dashboard (Hospital + Periodo) -->
+                <div class="mb-4">
+                    <div
+                        class="d-inline-flex flex-wrap align-items-center gap-2 bg-white border rounded-pill px-4 py-2 shadow-2xs">
+                        <div class="d-flex align-items-center gap-2 pe-2 border-end">
+                            <i class="fa-solid fa-hospital text-primary"></i>
+                            <select id="filtroGlobalHospital"
+                                class="form-select form-select-sm border-0 bg-light fw-semibold rounded-pill py-1 ps-3 pe-4"
+                                style="width: auto; cursor: pointer;" onchange="aplicarFiltrosGlobalesDashboard()">
+                                <option value="TODAS">Todos los hospitales</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 ps-1">
+                            <i class="fa-regular fa-calendar text-primary"></i>
+                            <select id="filtroGlobalPeriodo"
+                                class="form-select form-select-sm border-0 bg-light fw-semibold rounded-pill py-1 ps-3 pe-4"
+                                style="width: auto; cursor: pointer;" onchange="aplicarFiltrosGlobalesDashboard()">
+                                <option value="30" selected>Últimos 30 días</option>
+                                <option value="7">Últimos 7 días</option>
+                                <option value="90">Últimos 90 días</option>
+                                <option value="TODO">Todo el historial</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Tarjetas de Métricas Estilo Pro -->
                 <div class="row g-4 mb-4">
@@ -328,40 +362,117 @@
                     </div>
                 </div>
 
-                <!-- Tabla Accesible de Actividad Reciente -->
-                <div class="row mt-4 mb-5">
+                <!-- Médico Más Solicitado (Analítica de Demanda Médica) -->
+                <div class="row g-4 mt-2">
                     <div class="col-12">
                         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                            <h5 class="fw-bold text-dark mb-3">Últimas Reservas Registradas en el Sistema</h5>
-                            <div class="table-responsive">
-                                <table class="table table-hover align-middle" role="table">
-                                    <caption class="text-muted small">Listado de recientes reservas activas por
-                                        especialidad y establecimiento</caption>
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th scope="col">Paciente</th>
-                                            <th scope="col">Especialidad</th>
-                                            <th scope="col">Establecimiento</th>
-                                            <th scope="col">Estado</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="tablaCitasRecientesBody">
-                                        <tr>
-                                            <th scope="row">1001</th>
-                                            <td>Renato Ledesma</td>
-                                            <td>Oftalmología</td>
-                                            <td>Instituto Nacional de Salud del Niño</td>
-                                            <td><span class="badge bg-success">RESERVADA</span></td>
-                                        </tr>
-                                        <tr>
-                                            <th scope="row">1002</th>
-                                            <td>Paola Olivos</td>
-                                            <td>Pediatría</td>
-                                            <td>Hospital de Emergencias José Casimiro Ulloa</td>
-                                            <td><span class="badge bg-success">RESERVADA</span></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                            <!-- Encabezado con insignia del #1 -->
+                            <div
+                                class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom">
+                                <div>
+                                    <span class="badge rounded-pill px-3 py-1 mb-2 fw-bold"
+                                        style="background-color: #dbeafe; color: #003B6F; font-size: 0.75rem;">
+                                        <i class="fa-solid fa-user-doctor me-1"></i> Analítica de Demanda Médica
+                                    </span>
+                                    <h5 class="fw-bold text-dark mb-1">Médico Más Solicitado</h5>
+                                    <small class="text-muted">Comparativa según total de citas / solicitudes,
+                                        confirmaciones y disponibilidad</small>
+                                </div>
+                                <span id="badgeMedicoMasSolicitado" class="badge rounded-pill px-3 py-2 fw-semibold"
+                                    style="background-color: #0b3954; color: #ffffff; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-trophy text-warning me-1"></i>Más solicitado: -
+                                </span>
+                            </div>
+
+                            <!-- Tarjeta Destacada del Médico #1 + Resumen Rápido -->
+                            <div class="row g-3 my-3">
+                                <!-- #1 Destacado -->
+                                <div class="col-lg-7">
+                                    <div class="rounded-4 p-4 h-100 d-flex flex-wrap justify-content-between align-items-center gap-3"
+                                        style="border: 2px solid #0d6efd; background-color: rgba(13, 110, 253, 0.04);">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div id="liderMedicoAvatar"
+                                                class="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+                                                style="width: 56px; height: 56px; background-color: #003B6F; font-size: 1.15rem;">
+                                                --
+                                            </div>
+                                            <div>
+                                                <span class="text-uppercase fw-bold text-primary d-block"
+                                                    style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                                                    #1 en solicitudes
+                                                </span>
+                                                <h5 id="liderMedicoNombre" class="fw-bold text-dark mb-0">Cargando...
+                                                </h5>
+                                                <small id="liderMedicoDetalle" class="text-muted d-block">- · -</small>
+                                                <small id="liderMedicoCmp" class="text-muted d-block mt-1">
+                                                    <i class="fa-solid fa-id-card-clip text-primary me-1"></i>CMP - ·
+                                                    RNE -
+                                                </small>
+                                            </div>
+                                        </div>
+
+                                        <div class="text-sm-end">
+                                            <div id="liderMedicoTotal" class="fs-2 fw-bold lh-1"
+                                                style="color: #003B6F;">0</div>
+                                            <small class="text-muted d-block mt-1">solicitudes</small>
+                                            <span id="liderMedicoConf"
+                                                class="badge rounded-pill mt-2 px-3 py-1 fw-semibold"
+                                                style="background-color: #d1fae5; color: #065f46;">
+                                                0 confirmadas
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Métricas Complementarias -->
+                                <div class="col-lg-5">
+                                    <div class="row g-3 h-100">
+                                        <div class="col-6">
+                                            <div
+                                                class="border rounded-4 p-3 bg-white h-100 d-flex flex-column justify-content-between">
+                                                <small class="text-muted fw-semibold">Participación del líder</small>
+                                                <div id="liderMedicoPct" class="fs-3 fw-bold text-dark my-1">0.0%</div>
+                                                <small class="text-success fw-semibold"
+                                                    style="font-size: 0.72rem;">Sobre el total filtrado</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div
+                                                class="border rounded-4 p-3 bg-white h-100 d-flex flex-column justify-content-between">
+                                                <small class="text-muted fw-semibold">Canceladas / otras</small>
+                                                <div id="liderMedicoOtras" class="fs-3 fw-bold text-warning my-1">0
+                                                </div>
+                                                <small class="text-muted" style="font-size: 0.72rem;">No
+                                                    confirmadas</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="border rounded-4 px-3 py-2 d-flex justify-content-between align-items-center"
+                                                style="background-color: #f8fafc;">
+                                                <small id="segundoLugarMedicoInfo" class="text-muted fw-semibold">
+                                                    <i class="fa-solid fa-medal text-warning me-1"></i>2.º lugar: -
+                                                </small>
+                                                <small id="segundoLugarMedicoCitas" class="fw-bold"
+                                                    style="color: #003B6F;">0 citas</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chips de Filtro por Especialidad -->
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div class="d-flex flex-wrap gap-2" id="filtrosEspecialidadRanking">
+                                    <button type="button"
+                                        class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold active"
+                                        onclick="filtrarRankingMedicos('TODAS', this)">Todas las especialidades</button>
+                                </div>
+                                <small class="text-muted">Haz clic en un filtro para actualizar el ranking</small>
+                            </div>
+
+                            <!-- Lista de Ranking de Médicos -->
+                            <div id="listaRankingMedicos" class="d-flex flex-column gap-2">
+                                <div class="text-center text-muted py-4">Cargando ranking de médicos...</div>
                             </div>
                         </div>
                     </div>
@@ -370,7 +481,7 @@
             </div>
 
             <!-- SECCIÓN: GESTIÓN DE ESPECIALIDADES -->
-            <div id="seccion-especialidades" class="content-section active">
+            <div id="seccion-especialidades" class="content-section">
                 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
                     <div>
                         <h3 class="fw-bold mb-1 text-dark">Gestión de Especialidades por Hospital</h3>
@@ -498,9 +609,89 @@
                             </div>
                         </form>
                     </div>
+
+                    <!-- Listado de Pacientes Registrados (DENTRO de seccion-usuarios) -->
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0">
+                                    <i class="fa-solid fa-hospital-user text-primary me-2"></i>Pacientes Registrados
+                                </h5>
+                                <small class="text-muted">Visualice, edite, cambie contraseña o elimine cuentas de
+                                    pacientes</small>
+                            </div>
+                            <input type="text" id="buscarPacienteAdmin"
+                                class="form-control form-control-sm rounded-pill px-3" style="max-width: 280px;"
+                                placeholder="Buscar por nombre, DNI o correo..."
+                                oninput="renderizarTablaPacientesAdmin()">
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Nombres</th>
+                                        <th>Apellidos</th>
+                                        <th>DNI</th>
+                                        <th>Correo</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaPacientesAdminBody">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">Cargando pacientes...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>
+    </div>
+
+    <!-- Modal Editar Paciente / Cambiar Contraseña -->
+    <div class="modal fade" id="modalEditarPacienteAdmin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-header text-white" style="background-color: #002B40;">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-pen me-2"></i>Editar Paciente</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <input type="hidden" id="editPacId">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nombres</label>
+                        <input type="text" id="editPacNombres" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Apellidos</label>
+                        <input type="text" id="editPacApellidos" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">DNI</label>
+                        <input type="text" id="editPacDni" class="form-control" maxlength="8" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Correo Electrónico</label>
+                        <input type="email" id="editPacCorreo" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Nueva Contraseña <span
+                                class="text-muted fw-normal">(opcional)</span></label>
+                        <input type="password" id="editPacPassword" class="form-control"
+                            placeholder="Déjalo vacío si no deseas cambiarla">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm px-4"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary btn-sm px-4 fw-bold"
+                        onclick="guardarEdicionPacienteAdmin()">Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Modal para Gestionar Horarios del Médico -->
@@ -603,6 +794,36 @@
                             placeholder="Ej. Español, Quechua básico">
                     </div>
 
+                    <div class="row g-2 mt-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Inicio de Jornada (8 h)</label>
+                            <select id="medJornadaInicio" class="form-select" onchange="actualizarFinJornadaMedico()">
+                                <option value="07:00:00">07:00 a. m.</option>
+                                <option value="08:00:00">08:00 a. m.</option>
+                                <option value="09:00:00">09:00 a. m.</option>
+                                <option value="10:00:00">10:00 a. m.</option>
+                                <option value="11:00:00">11:00 a. m.</option>
+                                <option value="12:00:00">12:00 p. m.</option>
+                                <option value="13:00:00">01:00 p. m.</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Fin de Jornada (8 h)</label>
+                            <select id="medJornadaFin" class="form-select" disabled>
+                                <option value="15:00:00">03:00 p. m.</option>
+                                <option value="16:00:00">04:00 p. m.</option>
+                                <option value="17:00:00">05:00 p. m.</option>
+                                <option value="18:00:00">06:00 p. m.</option>
+                                <option value="19:00:00">07:00 p. m.</option>
+                                <option value="20:00:00">08:00 p. m.</option>
+                                <option value="21:00:00">09:00 p. m.</option>
+                            </select>
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+                        Atención MINSA de 07:00 a. m. a 09:00 p. m. Cada médico cumple una jornada base de 8 horas.
+                    </small>
+
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary btn-sm px-4"
@@ -613,6 +834,7 @@
             </div>
         </div>
     </div>
+
 
     <!-- Modal 2: Agregar Horario / Turno a un Médico Existente (Diseño Mejorado) -->
     <div class="modal fade" id="modalNuevoHorario" tabindex="-1" aria-hidden="true">
@@ -641,9 +863,14 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-secondary">Seleccionar Médico</label>
-                        <select id="horMedicoId" class="form-select shadow-sm">
+                        <select id="horMedicoId" class="form-select shadow-sm"
+                            onchange="actualizarBloquesPorMedicoSeleccionado()">
                             <option value="">Seleccione primero una especialidad...</option>
                         </select>
+                        <small id="lblAyudaJornadaMedico" class="text-primary fw-semibold d-block mt-1"
+                            style="font-size: 0.75rem;">
+                            Seleccione un médico para ver su jornada y bloques de 45 min (+15 min libres).
+                        </small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-secondary">Fecha de Atención</label>
@@ -652,40 +879,15 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label small fw-bold text-secondary">Hora de Inicio</label>
-                            <select id="horInicio" class="form-select shadow-sm">
-                                <option value="">Seleccione...</option>
-                                <option value="08:00:00">07:00 a. m.</option>
-                                <option value="08:00:00">08:00 a. m.</option>
-                                <option value="09:00:00">09:00 a. m.</option>
-                                <option value="10:00:00">10:00 a. m.</option>
-                                <option value="11:00:00">11:00 a. m.</option>
-                                <option value="12:00:00">12:00 p. m.</option>
-                                <option value="14:00:00">02:00 p. m.</option>
-                                <option value="15:00:00">03:00 p. m.</option>
-                                <option value="16:00:00">04:00 p. m.</option>
-                                <option value="17:00:00">05:00 p. m.</option>
-                                <option value="18:00:00">06:00 p. m.</option>
-                                <option value="19:00:00">07:00 p. m.</option>
-                                <option value="20:00:00">08:00 p. m.</option>
+                            <select id="horInicio" class="form-select shadow-sm"
+                                onchange="sincronizarHoraFinBloque45()">
+                                <option value="">Seleccione primero un médico...</option>
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label small fw-bold text-secondary">Hora de Fin</label>
-                            <select id="horFin" class="form-select shadow-sm">
-                                <option value="">Seleccione...</option>
-                                <option value="08:45:00">07:45 a. m.</option>
-                                <option value="08:45:00">08:45 a. m.</option>
-                                <option value="09:45:00">09:45 a. m.</option>
-                                <option value="10:45:00">10:45 a. m.</option>
-                                <option value="11:45:00">11:45 a. m.</option>
-                                <option value="12:45:00">12:45 p. m.</option>
-                                <option value="14:45:00">02:45 p. m.</option>
-                                <option value="15:45:00">03:45 p. m.</option>
-                                <option value="16:45:00">04:45 p. m.</option>
-                                <option value="17:45:00">05:45 p. m.</option>
-                                <option value="18:45:00">06:45 p. m.</option>
-                                <option value="19:45:00">07:45 p. m.</option>
-                                <option value="20:45:00">08:45 p. m.</option>
+                            <label class="form-label small fw-bold text-secondary">Hora de Fin (+45 min)</label>
+                            <select id="horFin" class="form-select shadow-sm" disabled>
+                                <option value="">Automática (+45 min)</option>
                             </select>
                         </div>
                     </div>

@@ -208,16 +208,78 @@ body {
 }
 
 /* Botón superior en modo normal cuando está reproduciendo -> ROJO */
-#btnAudio.leyendo,
-.minsa-bar #btnAudio.leyendo {
+body:not(.high-contrast) #btnAudio.leyendo,
+body:not(.high-contrast) #btnAudio.leyendo:hover,
+body:not(.high-contrast) #btnAudio.leyendo:focus,
+body:not(.high-contrast) #btnAudio.leyendo:focus-visible,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo:hover,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo:focus,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo:focus-visible,
+body:not(.high-contrast) #btnAudio.btn-danger,
+body:not(.high-contrast) #btnAudio.btn-danger:hover,
+body:not(.high-contrast) #btnAudio.btn-danger:focus,
+body:not(.high-contrast) #btnAudio.btn-danger:focus-visible,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger:hover,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger:focus,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger:focus-visible {
     background-color: #dc3545 !important;
     color: #ffffff !important;
     border-color: #dc3545 !important;
 }
 
-#btnAudio.leyendo i,
-.minsa-bar #btnAudio.leyendo i {
+body:not(.high-contrast) #btnAudio.leyendo i,
+body:not(.high-contrast) #btnAudio.leyendo:hover i,
+body:not(.high-contrast) #btnAudio.leyendo:focus i,
+body:not(.high-contrast) #btnAudio.leyendo:focus-visible i,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo i,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo:hover i,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo:focus i,
+body:not(.high-contrast) .minsa-bar #btnAudio.leyendo:focus-visible i,
+body:not(.high-contrast) #btnAudio.btn-danger i,
+body:not(.high-contrast) #btnAudio.btn-danger:hover i,
+body:not(.high-contrast) #btnAudio.btn-danger:focus i,
+body:not(.high-contrast) #btnAudio.btn-danger:focus-visible i,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger i,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger:hover i,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger:focus i,
+body:not(.high-contrast) .minsa-bar #btnAudio.btn-danger:focus-visible i {
     color: #ffffff !important;
+}
+
+/* =========================================================
+   ALTO CONTRASTE: "Detener audio" -> AMARILLO CON TEXTO NEGRO
+   ========================================================= */
+body.high-contrast #btnAudio:not(.leyendo),
+body.high-contrast .minsa-bar #btnAudio:not(.leyendo),
+body.high-contrast #btnAudio:not(.leyendo):hover,
+body.high-contrast #btnAudio:not(.leyendo):focus,
+body.high-contrast #btnAudio:not(.leyendo):focus-visible,
+body.high-contrast .minsa-bar #btnAudio:not(.leyendo):hover,
+body.high-contrast .minsa-bar #btnAudio:not(.leyendo):focus,
+body.high-contrast .minsa-bar #btnAudio:not(.leyendo):focus-visible {
+    background-color: #000000 !important;
+    color: #fde047 !important;
+    border: 2px solid #eab308 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #btnAudio:not(.leyendo) i,
+body.high-contrast .minsa-bar #btnAudio:not(.leyendo) i {
+    color: #fde047 !important;
+}
+
+body.high-contrast #btnAudio.leyendo,
+body.high-contrast .minsa-bar #btnAudio.leyendo {
+    background-color: #facc15 !important;
+    color: #000000 !important;
+    border: 2px solid #facc15 !important;
+}
+
+body.high-contrast #btnAudio.leyendo i,
+body.high-contrast .minsa-bar #btnAudio.leyendo i {
+    color: #000000 !important;
 }
 
 /* =========================================================
@@ -377,6 +439,7 @@ body.large-text main.container {
 body.large-text .card-reserva {
     padding: 1.5rem !important;
 }
+
 /* =========================================================
    PASO 2 EN MODO ALTO CONTRASTE (ESTILO REFERENCIA)
    ========================================================= */
@@ -536,6 +599,7 @@ body.high-contrast #vistaPaso2 button[onclick*="irAVistaConfirmacion"] i,
 body.high-contrast #vistaPaso2 button[onclick*="irAVistaConfirmacion"] span {
     color: #000000 !important;
 }
+
 /* =========================================================
    TODAS LAS PALABRAS DEL PASO 2 EN AMARILLO PURO (#ffff00)
    ========================================================= */
@@ -600,6 +664,7 @@ body.high-contrast #vistaPaso2 #fichaMedicoSeleccionado {
     border-left: 4px solid #ffff00 !important;
     border-color: #ffff00 !important;
 }
+
 /* Ganarle al border !important en línea de la tarjeta de médico NO seleccionada */
 body.high-contrast #vistaPaso2 .medico-card.medico-card:not(.activa),
 body.high-contrast #vistaPaso2 .card.medico-card.medico-card:not(.activa) {
@@ -607,5 +672,482 @@ body.high-contrast #vistaPaso2 .card.medico-card.medico-card:not(.activa) {
     border-right: 2px solid #ffff00 !important;
     border-bottom: 2px solid #ffff00 !important;
     border-left: 2px solid #ffff00 !important;
+    border-color: #ffff00 !important;
+}
+
+/* =========================================================
+   PASO 1 EN MODO ALTO CONTRASTE (ESTILO 1RA IMAGEN)
+   ========================================================= */
+body.high-contrast #vistaPaso1 .card,
+body.high-contrast #vistaPaso1 .especialidad-card {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #vistaPaso1 .turno-pill {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #vistaPaso1 .turno-pill.active,
+body.high-contrast #vistaPaso1 .especialidad-card.selected {
+    background-color: #222200 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: 0 0 0 3px #ffff00 !important;
+}
+
+body.high-contrast #vistaPaso1 h2,
+body.high-contrast #vistaPaso1 h6,
+body.high-contrast #vistaPaso1 p,
+body.high-contrast #vistaPaso1 label,
+body.high-contrast #vistaPaso1 small,
+body.high-contrast #vistaPaso1 .turno-titulo,
+body.high-contrast #vistaPaso1 .text-dark,
+body.high-contrast #vistaPaso1 .text-secondary,
+body.high-contrast #vistaPaso1 .text-muted {
+    color: #ffff00 !important;
+}
+
+/* Mantener visibles los badges de estado de cupos */
+body.high-contrast #vistaPaso1 .badge,
+body.high-contrast #vistaPaso1 .badge span,
+body.high-contrast #vistaPaso1 .badge i {
+    color: #ffffff !important;
+}
+
+body.high-contrast #vistaPaso1 #badgeCuposSede {
+    background-color: #064e3b !important;
+    border: 1px solid #10b981 !important;
+    color: #ffffff !important;
+}
+
+/* Botones principales del Paso 1 */
+body.high-contrast #vistaPaso1 .btn-outline-primary {
+    background-color: #000000 !important;
+    color: #38bdf8 !important;
+    border: 2px solid #38bdf8 !important;
+}
+
+body.high-contrast #vistaPaso1 .btn-minsa,
+body.high-contrast #vistaPaso1 .btn-primary {
+    background-color: #0056b3 !important;
+    color: #ffffff !important;
+    border: 2px solid #0056b3 !important;
+}
+
+body.high-contrast #vistaPaso1 .btn-minsa i,
+body.high-contrast #vistaPaso1 .btn-primary i {
+    color: #ffffff !important;
+}
+
+/* =========================================================
+   MODAL BÚSQUEDA FLEXIBLE EN ALTO CONTRASTE + TAMAÑO PANTALLA
+   ========================================================= */
+#modalBusquedaFlexible .modal-dialog {
+    max-width: 92vw !important;
+    width: 1280px !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .modal-content,
+body.high-contrast #modalBusquedaFlexible .modal-header-minsa,
+body.high-contrast #modalBusquedaFlexible .bg-light,
+body.high-contrast #modalBusquedaFlexible .bg-white,
+body.high-contrast #modalBusquedaFlexible #flexEstadoCoincidencias {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border-color: #ffff00 !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .modal-content,
+body.high-contrast #modalBusquedaFlexible #flexEstadoCoincidencias {
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .turno-pill {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .turno-pill.active {
+    background-color: #222200 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: 0 0 0 3px #ffff00 !important;
+}
+
+body.high-contrast #modalBusquedaFlexible h5,
+body.high-contrast #modalBusquedaFlexible p,
+body.high-contrast #modalBusquedaFlexible label,
+body.high-contrast #modalBusquedaFlexible small,
+body.high-contrast #modalBusquedaFlexible span,
+body.high-contrast #modalBusquedaFlexible .turno-titulo,
+body.high-contrast #modalBusquedaFlexible .text-dark,
+body.high-contrast #modalBusquedaFlexible .text-secondary,
+body.high-contrast #modalBusquedaFlexible .text-muted {
+    color: #ffff00 !important;
+}
+
+body.high-contrast #modalBusquedaFlexible #flexTextoCoincidencias,
+body.high-contrast #modalBusquedaFlexible #flexTextoCoincidencias span,
+body.high-contrast #modalBusquedaFlexible #flexTextoCoincidencias i {
+    color: #ffff00 !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .btn-outline-secondary {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+}
+
+body.high-contrast #modalBusquedaFlexible #btnBuscarFlexible,
+body.high-contrast #modalBusquedaFlexible #btnBuscarFlexible i,
+body.high-contrast #modalBusquedaFlexible #btnBuscarFlexible span {
+    background-color: #047857 !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+/* =========================================================
+   INDICADOR DE PASOS (1 - 2 - 3) EN ALTO CONTRASTE
+   ========================================================= */
+/* Solo los pasos pendientes (los que conservan .bg-light) */
+body.high-contrast #stepCircle1.bg-light,
+body.high-contrast #stepCircle2.bg-light,
+body.high-contrast #stepCircle3.bg-light {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+}
+
+/* Paso completado (verde con check blanco) */
+body.high-contrast #stepCircle1.bg-success,
+body.high-contrast #stepCircle2.bg-success,
+body.high-contrast #stepCircle3.bg-success {
+    background-color: #198754 !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+/* Paso actual (azul con número blanco) */
+body.high-contrast #stepCircle1.bg-primary,
+body.high-contrast #stepCircle2.bg-primary,
+body.high-contrast #stepCircle3.bg-primary {
+    background-color: #0d6efd !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+body.high-contrast #stepText1,
+body.high-contrast #stepText2,
+body.high-contrast #stepText3 {
+    color: #ffff00 !important;
+}
+
+/* =========================================================
+   BOTONES DE ACCESIBILIDAD EN EL MODAL (ALTO CONTRASTE)
+   ========================================================= */
+/* Botón "Alto contraste" y "Escuchar página" en reposo dentro del modal */
+body.high-contrast #modalBusquedaFlexible .modal-header-minsa .btn-light,
+body.high-contrast #modalBusquedaFlexible #btnAudioModal {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .modal-header-minsa .btn-light i,
+body.high-contrast #modalBusquedaFlexible #btnAudioModal i {
+    color: #ffff00 !important;
+}
+
+/* Botón "A+ Texto grande" dentro del modal */
+body.high-contrast #modalBusquedaFlexible .modal-header-minsa .btn-warning {
+    background-color: #ffff00 !important;
+    color: #000000 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #modalBusquedaFlexible .modal-header-minsa .btn-warning i {
+    color: #000000 !important;
+}
+
+/* Botón "Detener audio" activo (.leyendo o .btn-danger) dentro del modal */
+body.high-contrast #modalBusquedaFlexible #btnAudioModal.leyendo,
+body.high-contrast #modalBusquedaFlexible #btnAudioModal.btn-danger {
+    background-color: #ffff00 !important;
+    color: #000000 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #modalBusquedaFlexible #btnAudioModal.leyendo i,
+body.high-contrast #modalBusquedaFlexible #btnAudioModal.btn-danger i {
+    color: #000000 !important;
+}
+
+/* Botón cerrar (X) del modal en alto contraste */
+body.high-contrast #modalBusquedaFlexible .btn-close {
+    filter: invert(88%) sepia(98%) saturate(1800%) hue-rotate(359deg) brightness(105%) contrast(104%) !important;
+    opacity: 1 !important;
+}
+
+/* =========================================================
+   OPCIONES DE <select> EN ALTO CONTRASTE (ESTILO 3RA IMAGEN)
+   ========================================================= */
+body.high-contrast select.form-select,
+body.high-contrast select.form-select option {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+}
+
+body.high-contrast select.form-select option:checked,
+body.high-contrast select.form-select option:hover,
+body.high-contrast select.form-select option:focus,
+body.high-contrast select.form-select option:active {
+    background-color: #555555 !important;
+    color: #ffffff !important;
+}
+
+/* =========================================================
+   PASO 3 EN MODO ALTO CONTRASTE (ESTILO 1RA IMAGEN)
+   ========================================================= */
+body.high-contrast #vistaPaso3 .card,
+body.high-contrast #vistaPaso3 .card.bg-white {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast #vistaPaso3 h2,
+body.high-contrast #vistaPaso3 h5,
+body.high-contrast #vistaPaso3 p,
+body.high-contrast #vistaPaso3 span,
+body.high-contrast #vistaPaso3 strong,
+body.high-contrast #vistaPaso3 .text-dark,
+body.high-contrast #vistaPaso3 .text-muted {
+    color: #ffff00 !important;
+}
+
+/* Línea divisora dentro de la tarjeta del Paso 3 */
+body.high-contrast #vistaPaso3 .border-bottom,
+body.high-contrast #vistaPaso3 .border-top {
+    border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Badge "Por confirmar" en alto contraste */
+body.high-contrast #vistaPaso3 .badge {
+    background-color: #fef08a !important;
+    color: #713f12 !important;
+    border: 1px solid #ffff00 !important;
+}
+
+/* Alerta de "Aviso importante" en alto contraste */
+body.high-contrast #vistaPaso3 .alert-warning {
+    background-color: #fef3c7 !important;
+    border: 2px solid #ffff00 !important;
+    color: #451a03 !important;
+}
+
+body.high-contrast #vistaPaso3 .alert-warning span,
+body.high-contrast #vistaPaso3 .alert-warning strong {
+    color: #451a03 !important;
+}
+
+body.high-contrast #vistaPaso3 .alert-warning i {
+    color: #b45309 !important;
+}
+
+/* Botones inferiores del Paso 3 en alto contraste */
+body.high-contrast #vistaPaso3 button[onclick*="regresarAPaso2"] {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+}
+
+body.high-contrast #vistaPaso3 button[onclick*="ejecutarReservaFinal"] {
+    background-color: #047857 !important;
+    color: #ffffff !important;
+    border: 2px solid #10b981 !important;
+}
+
+
+/* =========================================================
+   CITA CONFIRMADA: CÓDIGO EN ALTO CONTRASTE + ALERTA
+   ========================================================= */
+
+/* Modo normal */
+.alerta-llegada-confirmacion {
+    background-color: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #451a03;
+}
+
+.alerta-llegada-confirmacion i {
+    color: #d97706;
+}
+
+/* Modo alto contraste: aviso de llegada 10-15 min antes */
+body.high-contrast .alerta-llegada-confirmacion {
+    background-color: #000000 !important;
+    border: 2px solid #ffff00 !important;
+    color: #ffff00 !important;
+}
+
+body.high-contrast .alerta-llegada-confirmacion>span,
+body.high-contrast .alerta-llegada-confirmacion span,
+body.high-contrast .alerta-llegada-confirmacion strong,
+body.high-contrast .alerta-llegada-confirmacion i {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: #ffff00 !important;
+}
+
+/* Modo alto contraste: caja del código de atención */
+body.high-contrast .caja-codigo-atencion,
+body.high-contrast .caja-codigo-atencion * {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border-color: #ffff00 !important;
+    box-shadow: none !important;
+}
+
+/* Modo alto contraste: tarjeta resumen de cita confirmada */
+body.high-contrast .tarjeta-confirmacion-final,
+body.high-contrast .tarjeta-confirmacion-final * {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border-color: rgba(255, 255, 255, 0.45) !important;
+    box-shadow: none !important;
+}
+
+body.high-contrast .tarjeta-confirmacion-final {
+    border: 2px solid #ffff00 !important;
+}
+
+/* =========================================================
+   BOTÓN DESCARGAR COMPROBANTE EN ALTO CONTRASTE + @MEDIA PRINT
+   ========================================================= */
+body.high-contrast .btn-descargar-comprobante,
+body.high-contrast .btn-descargar-comprobante * {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+}
+
+@media print {
+
+    body,
+    body.high-contrast {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+    }
+
+    header,
+    footer,
+    .modal,
+    main>.d-flex,
+    .acciones-confirmacion-final {
+        display: none !important;
+    }
+
+    main.container {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card-reserva,
+    .card-reserva * {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+    }
+
+    #vistaPaso3 .caja-codigo-atencion,
+    #vistaPaso3 .caja-codigo-atencion * {
+        background-color: #fffbeb !important;
+        border-color: #f59e0b !important;
+        color: #0f172a !important;
+    }
+
+    #vistaPaso3 .alerta-llegada-confirmacion,
+    #vistaPaso3 .alerta-llegada-confirmacion * {
+        background-color: #fef3c7 !important;
+        border-color: #f59e0b !important;
+        color: #451a03 !important;
+    }
+}
+
+/* =========================================================
+   BOTÓN DESCARGAR COMPROBANTE EN ALTO CONTRASTE + @MEDIA PRINT
+   ========================================================= */
+body.high-contrast .btn-descargar-comprobante,
+body.high-contrast .btn-descargar-comprobante * {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+}
+
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    body,
+    body.high-contrast {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+    }
+
+    header,
+    footer,
+    .modal,
+    main.container>.d-flex,
+    .acciones-confirmacion-final {
+        display: none !important;
+    }
+
+    main.container,
+    .card-reserva,
+    #vistaPaso3 {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+    }
+}
+
+/* Botón "Ir al flujo paso a paso" en modo normal */
+.btn-flujo-paso {
+    color: #004a99 !important;
+    border: 1.5px solid #004a99 !important;
+    background-color: #f0f6ff !important;
+}
+
+.btn-flujo-paso:hover,
+.btn-flujo-paso:focus {
+    color: #ffffff !important;
+    background-color: #004a99 !important;
+    border-color: #004a99 !important;
+}
+
+/* Mantener alto contraste nítido */
+body.high-contrast .btn-flujo-paso,
+body.high-contrast .btn-flujo-paso * {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
     border-color: #ffff00 !important;
 }
