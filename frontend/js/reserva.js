@@ -670,13 +670,13 @@ function irAVistaConfirmacion() {
     const hora = document.getElementById('inputHora').value;
     const medico = document.getElementById('inputMedico').value;
 
-    document.getElementById('resumenPaciente').textContent = pacienteNombre;
-    document.getElementById('resumenDni').textContent = pacienteDni;
-    document.getElementById('resumenHospital').textContent = hospitalObj ? hospitalObj.nombre : '';
-    document.getElementById('resumenEspecialidad').textContent = espObj ? espObj.nombre : '';
-    document.getElementById('resumenMedico').textContent = medico;
-    document.getElementById('resumenFecha').textContent = fecha;
-    document.getElementById('resumenHora').textContent = hora;
+    setTextSeguro('resumenPaciente', pacienteNombre);
+    setTextSeguro('resumenDni', pacienteDni);
+    setTextSeguro('resumenHospital', hospitalObj ? hospitalObj.nombre : '');
+    setTextSeguro('resumenEspecialidad', espObj ? espObj.nombre : '');
+    setTextSeguro('resumenMedico', medico);
+    setTextSeguro('resumenFecha', fecha);
+    setTextSeguro('resumenHora', hora);
 
     document.getElementById('vistaPaso2').classList.add('d-none');
     document.getElementById('vistaPaso3').classList.remove('d-none');
@@ -1573,13 +1573,13 @@ function confirmarHorarioFlexible(horario) {
         listaEspecialidadesActuales.push({ id: horario.especialidad_id, nombre: horario.especialidad_name });
     }
 
-    document.getElementById('resumenPaciente').textContent = pacienteNombre;
-    document.getElementById('resumenDni').textContent = pacienteDni;
-    document.getElementById('resumenHospital').textContent = horario.establecimiento_name;
-    document.getElementById('resumenEspecialidad').textContent = horario.especialidad_name;
-    document.getElementById('resumenMedico').textContent = horario.medico_nombre;
-    document.getElementById('resumenFecha').textContent = horario.fecha;
-    document.getElementById('resumenHora').textContent = `${horario.hora_inicio} - ${horario.hora_fin}`;
+    setTextSeguro('resumenPaciente', pacienteNombre);
+    setTextSeguro('resumenDni', pacienteDni);
+    setTextSeguro('resumenHospital', horario.establecimiento_name);
+    setTextSeguro('resumenEspecialidad', horario.especialidad_name);
+    setTextSeguro('resumenMedico', horario.medico_nombre);
+    setTextSeguro('resumenFecha', horario.fecha);
+    setTextSeguro('resumenHora', `${horario.hora_inicio} - ${horario.hora_fin}`);
 
     document.getElementById('vistaBusquedaFlexible')?.classList.add('d-none');
     document.getElementById('vistaPaso1')?.classList.add('d-none');
@@ -1587,7 +1587,6 @@ function confirmarHorarioFlexible(horario) {
     document.getElementById('vistaPaso3')?.classList.remove('d-none');
     actualizarIndicadorPasos(3);
 }
-
 let leyendoAudioReserva = false;
 
 function actualizarBotonesAudioVisual(activo) {
@@ -1640,12 +1639,6 @@ window.escucharPagina = function () {
         window.speechSynthesis.cancel();
         leyendoAudioReserva = false;
         actualizarBotonesAudioVisual(false);
-        if (typeof enviarEventoAccesibilidadGA === 'function') {
-            enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
-                accion: 'detener',
-                alcance: 'pagina'
-            });
-        }
         return;
     }
 
@@ -1669,12 +1662,6 @@ window.escucharPagina = function () {
         actualizarBotonesAudioVisual(false);
     };
 
-    if (typeof enviarEventoAccesibilidadGA === 'function') {
-        enviarEventoAccesibilidadGA('clic_escuchar_pagina', {
-            accion: 'iniciar',
-            alcance: 'pagina'
-        });
-    }
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
 };
@@ -1738,6 +1725,15 @@ function obtenerTurnoPorHora(horaInicio = '') {
     return null;
 }
 
+let plantillaVistaPaso3Original = '';
+
+document.addEventListener('DOMContentLoaded', () => {
+    const vista3 = document.getElementById('vistaPaso3');
+    if (vista3 && !plantillaVistaPaso3Original) {
+        plantillaVistaPaso3Original = vista3.innerHTML;
+    }
+});
+
 function iniciarNuevaReservaDesdeConfirmacion() {
     ['inputHorarioId', 'inputFecha', 'inputHora', 'inputMedico', 'especialidadSeleccionadaId'].forEach(id => {
         const el = document.getElementById(id);
@@ -1745,6 +1741,11 @@ function iniciarNuevaReservaDesdeConfirmacion() {
     });
 
     window.medicoIdSeleccionado = null;
+
+    const vista3 = document.getElementById('vistaPaso3');
+    if (vista3 && plantillaVistaPaso3Original) {
+        vista3.innerHTML = plantillaVistaPaso3Original;
+    }
 
     document.getElementById('vistaPaso2')?.classList.add('d-none');
     document.getElementById('vistaPaso3')?.classList.add('d-none');
@@ -1786,7 +1787,10 @@ function descargarComprobanteCita() {
     window.print();
     setTimeout(restaurarVista, 1500);
 }
-
+function setTextSeguro(id, valor) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = valor ?? '';
+}
 
 function cerrarSesion() {
     localStorage.removeItem('pacienteDni');
