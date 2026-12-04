@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 
+const { requestContextMiddleware } = require('./utils/logger');
 const authRoutes = require('./routes/auth.routes');
 const establecimientosRoutes = require('./routes/establecimientos.routes');
 const citasRoutes = require('./routes/citas.routes');
@@ -12,6 +13,7 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(requestContextMiddleware);
 
 // Servir la carpeta frontend completa
 app.use(express.static(path.join(__dirname, '../frontend')));
