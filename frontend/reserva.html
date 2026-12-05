@@ -468,48 +468,50 @@
     </div>
 
     <!-- Modal de Búsqueda Flexible -->
-    <div id="modalBusquedaFlexible" class="modal" tabindex="-1"
-        style="display: none; background: rgba(15, 23, 42, 0.6); z-index: 1055; overflow-y: auto;">
-        <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered my-3"
-            style="max-width: 92vw; width: 1280px;">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white">
-                <div class="modal-header-minsa p-4 text-white d-flex justify-content-between align-items-center flex-wrap gap-3"
-                    style="background-color: #072a47;">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-3 bg-white bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
-                            style="width: 44px; height: 44px; font-size: 1.2rem;">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                        </div>
-                        <div>
-                            <h5 class="fw-bold mb-1">¿Cómo deseas buscar tu cita médica?</h5>
-                            <p class="mb-0 text-white-50 small">Complete los datos que desee; el sistema solo solicitará
-                                los faltantes.
-                            </p>
-                        </div>
+<div id="modalBusquedaFlexible" class="modal" tabindex="-1"
+    style="display: none; background: rgba(15, 23, 42, 0.6); z-index: 1055; overflow-y: auto; padding: 12px;">
+    <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered my-2"
+        style="max-width: 960px; width: 100%; margin: auto;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white"
+            style="max-height: 92dvh; display: flex; flex-direction: column;">
+            <div class="modal-header-minsa p-3 p-md-4 text-white d-flex justify-content-between align-items-center flex-wrap gap-2 flex-shrink-0"
+                style="background-color: #072a47;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-white bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
+                        style="width: 44px; height: 44px; font-size: 1.2rem;">
+                        <i class="fa-solid fa-magnifying-glass"></i>
                     </div>
-
-                    <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
-                        <button type="button" onclick="alternarAltoContraste()"
-                            class="btn btn-sm btn-light rounded-pill px-3 fw-semibold text-dark"
-                            style="font-size: 0.78rem;">
-                            <i class="fa-solid fa-circle-half-stroke me-1"></i> Alto contraste
-                        </button>
-                        <button type="button" onclick="alternarTextoGrande()"
-                            class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold text-dark"
-                            style="font-size: 0.78rem;">
-                            <i class="fa-solid fa-text-height me-1"></i> A+ Texto grande
-                        </button>
-                        <button type="button" id="btnAudioModal" onclick="escucharPagina()"
-                            class="btn btn-sm btn-light rounded-pill px-3 fw-semibold text-dark"
-                            style="font-size: 0.78rem;">
-                            <i class="fa-solid fa-volume-high me-1"></i> Escuchar sección
-                        </button>
-                        <button type="button" class="btn-close btn-close-white ms-2" onclick="irAFlujoPasoAPaso()"
-                            aria-label="Cerrar"></button>
+                    <div>
+                        <h5 class="fw-bold mb-1">¿Cómo deseas buscar tu cita médica?</h5>
+                        <p class="mb-0 text-white-50 small">Complete los datos que desee; el sistema solo solicitará
+                            los faltantes.
+                        </p>
                     </div>
                 </div>
 
-                <div class="p-4">
+                <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+                    <button type="button" onclick="alternarAltoContraste()"
+                        class="btn btn-sm btn-light rounded-pill px-3 fw-semibold text-dark"
+                        style="font-size: 0.78rem;">
+                        <i class="fa-solid fa-circle-half-stroke me-1"></i> Alto contraste
+                    </button>
+                    <button type="button" onclick="alternarTextoGrande()"
+                        class="btn btn-sm btn-warning rounded-pill px-3 fw-semibold text-dark"
+                        style="font-size: 0.78rem;">
+                        <i class="fa-solid fa-text-height me-1"></i> A+ Texto grande
+                    </button>
+                    <button type="button" id="btnAudioModal" onclick="escucharPagina()"
+                        class="btn btn-sm btn-light rounded-pill px-3 fw-semibold text-dark"
+                        style="font-size: 0.78rem;">
+                        <i class="fa-solid fa-volume-high me-1"></i> Escuchar sección
+                    </button>
+                    <button type="button" class="btn-close btn-close-white ms-2" onclick="irAFlujoPasoAPaso()"
+                        aria-label="Cerrar"></button>
+                </div>
+            </div>
+
+            <div class="p-3 p-md-4" style="overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1 1 auto;">
+                <!-- Mantén aquí exactamente el mismo contenido interno (Limpiar campos, selects, fecha, turnos, coincidencias y botones) -->
 
                     <div class="d-flex justify-content-end mb-2">
                         <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 fw-semibold"
