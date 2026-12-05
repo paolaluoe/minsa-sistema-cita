@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <!-- Google Analytics 4 (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QYWE21J1Q2"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-QYWE21J1Q2');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MINSA - Dashboard de Observabilidad Integral</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f4f7f6;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .minsa-bar {
+            background-color: #002B40;
+            color: #ffffff;
+            border-bottom: 4px solid #f2b705;
+        }
+
+        .kpi-card {
+            border-radius: 14px;
+            border: 0;
+            border-left: 5px solid #002B40;
+        }
+
+        .chart-card {
+            border-radius: 14px;
+            border: 0;
+        }
+
+        .alt-textual {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+
+        button:focus,
+        a:focus {
+            outline: 3px solid #f2b705 !important;
+            outline-offset: 2px;
+        }
+
+        body.high-contrast {
+            background-color: #000000 !important;
+            color: #ffffff !important;
+        }
+
+        body.high-contrast .card,
+        body.high-contrast .alt-textual {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+            border: 2px solid #f2b705 !important;
+        }
+
+        body.high-contrast .text-muted,
+        body.high-contrast .text-dark {
+            color: #f8fafc !important;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="minsa-bar px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="h5 mb-0 fw-bold">MINSA — Dashboard de Observabilidad Integral (4 Fuentes)</h1>
+            <small class="text-white-50">Plataforma propia de analítica agregada · Sin datos personales (Ley N.º 29733)</small>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" id="btnAltoContraste" class="btn btn-sm btn-outline-light rounded-pill px-3"
+                onclick="toggleAltoContraste()">
+                <i class="fa-solid fa-circle-half-stroke me-1"></i> Alto contraste
+            </button>
+            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3"
+                onclick="toggleTextoGrande()">
+                <i class="fa-solid fa-text-height me-1"></i> Texto grande
+            </button>
+            <button type="button" id="btnAudio" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold"
+                onclick="escucharPagina()">
+                <i class="fa-solid fa-volume-high me-1"></i> Escuchar página
+            </button>
+            <button type="button" id="btnRecargarObs" class="btn btn-sm btn-info text-dark fw-semibold rounded-pill px-3"
+                onclick="cargarObservabilidad()">
+                <i class="fa-solid fa-rotate-right me-1"></i> Actualizar
+            </button>
+            <a href="index.html" class="btn btn-sm btn-outline-light rounded-pill px-3">Volver al portal</a>
+        </div>
+    </header>
+
+    <main class="container py-4">
+        <div class="alert alert-light border shadow-sm rounded-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2"
+            role="status" aria-live="polite">
+            <span id="estadoCargaObs" class="small fw-semibold text-dark">
+                Cargando estadísticas agregadas desde la API propia...
+            </span>
+            <span class="badge bg-dark">Solo conteos agregados · Sin logs crudos</span>
+        </div>
+
+        <!-- 4 Indicadores numéricos (1 por fuente) -->
+        <section aria-label="Indicadores numéricos por fuente" class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card shadow-sm p-3 kpi-card bg-white h-100" style="border-left-color: #d97706;">
+                    <span class="text-muted small fw-bold text-uppercase">1. Frontend (Accesibilidad)</span>
+                    <div id="kpiFrontend" class="display-6 fw-bold text-dark my-1">0</div>
+                    <small class="text-muted">Clics capturados en plataforma propia</small>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card shadow-sm p-3 kpi-card bg-white h-100" style="border-left-color: #475569;">
+                    <span class="text-muted small fw-bold text-uppercase">2. Servidor Web (HTTP)</span>
+                    <div id="kpiServer" class="display-6 fw-bold text-dark my-1">0</div>
+                    <small class="text-muted">Solicitudes HTTP de negocio registradas</small>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card shadow-sm p-3 kpi-card bg-white h-100" style="border-left-color: #0284c7;">
+                    <span class="text-muted small fw-bold text-uppercase">3. Backend (Negocio)</span>
+                    <div id="kpiBackend" class="display-6 fw-bold text-dark my-1">0</div>
+                    <small class="text-muted">Eventos reales de citas y autenticación</small>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card shadow-sm p-3 kpi-card bg-white h-100" style="border-left-color: #059669;">
+                    <span class="text-muted small fw-bold text-uppercase">4. SGBD (MySQL LOG)</span>
+                    <div id="kpiDatabase" class="display-6 fw-bold text-dark my-1">0</div>
+                    <small class="text-muted">Consultas lentas / eventos SGBD importados</small>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 Gráficos (1 por fuente) + alternativa textual accesible (Sección 16 / WCAG 1.1.1) -->
+        <section id="panelObservabilidad" aria-label="Gráficos de observabilidad por fuente" class="row g-4"></section>
+    </main>
+
+    <footer class="text-center py-3 text-muted small border-top bg-white mt-4">
+        <p class="mb-0">Práctica de Campo N.º 15 — Sistema Inclusivo de Citas Médicas MINSA (UPN · COMP1302)</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/accesibilidad.js"></script>
+    <script src="js/observabilidad.js"></script>
+</body>
+
+</html>

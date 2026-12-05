@@ -8,6 +8,7 @@ const establecimientosRoutes = require('./routes/establecimientos.routes');
 const citasRoutes = require('./routes/citas.routes');
 const adminRoutes = require('./routes/admin.routes');
 const medicoRoutes = require('./routes/medico.routes');
+const analiticaRoutes = require('./routes/analitica.routes');
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use(express.static(path.join(__dirname, '../frontend')));
 
 // Rutas de la API
 app.use('/api/auth', authRoutes);
+app.use('/api/analitica', analiticaRoutes);
 app.use('/api', establecimientosRoutes);
 app.use('/api', citasRoutes);
 app.use('/api', adminRoutes);

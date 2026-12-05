@@ -1,7 +1,20 @@
-// Envía eventos personalizados de accesibilidad a GA4 sin datos personales (Ley N.° 29733)
+// Envía eventos de accesibilidad a GA4 (Alternativa A) y a la API propia (Alternativa B) sin PII (Ley N.° 29733)
 function enviarEventoAccesibilidadGA(nombreEvento, parametros = {}) {
     if (typeof window.gtag === 'function') {
         window.gtag('event', nombreEvento, parametros);
+    }
+
+    // Alternativa B (Sección 10): envío JSON al endpoint propio POST /api/analitica/frontend
+    try {
+        const baseUrl = (typeof API_URL !== 'undefined' && API_URL) ? API_URL : '';
+        fetch(`${baseUrl}/api/analitica/frontend`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ evento: nombreEvento }),
+            keepalive: true
+        }).catch(() => { });
+    } catch (_) {
+        // Nunca interrumpe la interacción de accesibilidad si la red falla
     }
 }
 
